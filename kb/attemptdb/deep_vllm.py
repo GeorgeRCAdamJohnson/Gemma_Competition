@@ -10,7 +10,7 @@ import re
 import time
 from collections import Counter
 
-from vfs import ROOT, SKIP
+from vfs import ROOT, SKIP, SCOPED
 
 SCHEMA = """
 CREATE TABLE vllm_servers (server_id INTEGER PRIMARY KEY, exp TEXT, path TEXT, lane INTEGER, sha12 TEXT,
@@ -51,8 +51,9 @@ def run(db, vfs):
         "SELECT a.exp, MIN(t.first_ts) FROM traces t JOIN attempts a ON a.id = t.attempt_id "
         "WHERE t.first_ts > 1.6e9 GROUP BY a.exp")}
     cands = [vp for vp in vfs.files if re.search(r"vllm[^/]*\.(log|txt)$", vp.rsplit("/", 1)[-1], re.I)]
-    cands += [p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*vllm*") if p.is_file() and p.suffix in (".log", ".txt")
-              and not SKIP.search(str(p)) and p.relative_to(ROOT).parts[0] != "Outputs"]
+    cands += [] if SCOPED else [p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*vllm*")
+                                if p.is_file() and p.suffix in (".log", ".txt")
+                                and not SKIP.search(str(p)) and p.relative_to(ROOT).parts[0] != "Outputs"]
     seen_sha = set()
     sid = 0
     for vp in sorted(set(cands)):

@@ -20,12 +20,16 @@ Status of each rule is marked VALIDATED (offline or on GPU) or PENDING; do not p
    CAVEATS: the solve check passed by 0.08 points and overflows were 19 vs 13 attempts (12.2% vs 8.3%, not
    significant at this size). Keep reporting slots per lane in every pre-registration, and watch the overflow rate in
    runs at 12 slots; revert to 8 if a run shows a sustained overflow or solve-rate gap.
-4. **Stopping an attempt at its first context overflow is outcome-neutral on all recorded data (experiments only).**
-   0 of 1,305 overflow attempts were ever resolved. Overflow is NOT a single dead request: after the first one the
-   agent keeps working (59% of logged overflow attempts made edits afterwards; 60% overflowed in 2+ separate bursts),
-   and every attempt ends within 30 s of its LAST overflow, which records the error. The time after the first overflow
-   is 11.7% of slot time. Use the early stop only in experiments that are not studying overflow recovery, and never in
-   a scored submission. (Outcome-neutrality VALIDATED offline; implementation PENDING.)
+4. **Do not stop attempts at their first context overflow; overflow attempts can still be solved.** The earlier
+   "0 of 1,305 overflow attempts were ever resolved" was a recording artifact (RETRACTED, log entry 2026-11-25
+   "CORRECTION -- 0 overflow attempts ever resolved"): the harness clears `error` on resolved attempts
+   (`verification.py` L697), so overflow attempts selected by error string can only be failures. 236 resolved E4B
+   attempts end on a fixer/sibling step with near-wall prompts (p50 23.1k), which implies roughly 150-236 hidden overflow
+   solves, an overflow solve rate of about 10-14% (`Outputs/_overflow_hidden_solves*.py`; estimate offline, PENDING a
+   GPU check). After the first overflow the agent keeps working (59% of logged overflow attempts made edits afterwards;
+   60% overflowed in 2+ bursts); the time after the first overflow is 11.7% of slot time. An early stop needs its own
+   pre-registered A/B and never goes in a scored submission. Count overflows by per-step prompt_tokens (>= 24k) as
+   well as by error tag, because error tags undercount them.
 5. **Context size costs concurrency.** 64K gives 7.11x and 131K 3.72x max concurrency, and those runs recovered no
    verified solves. Do not raise max_model_len to fix overflow without a pre-registered reason.
 6. **Save server telemetry with every run.** Keep each lane's vLLM log, the lane id and timestamps beside the results

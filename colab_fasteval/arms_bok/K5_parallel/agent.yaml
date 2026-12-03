@@ -1,0 +1,8 @@
+# model: gemma-4-e4b-it-qat-w4a16-ct  (every LLM sub-agent; this line also satisfies gpu_ab_run's model check)
+name: agent_e4b_best_of_5
+agent_class: SequentialAgent
+description: setup 5 private repo copies, 5 fixer+gate branches in parallel, then a selector submits one
+sub_agents:
+  - config_path: sub_agents/setup_loop.yaml
+  - config_path: sub_agents/branches.yaml
+  - config_path: sub_agents/selector.yaml

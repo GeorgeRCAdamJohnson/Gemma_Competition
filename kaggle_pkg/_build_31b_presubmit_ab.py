@@ -50,6 +50,115 @@ if TASKSET == "bc":
     alw = json.loads((K.parent / "Outputs" / "_31b_always.json").read_text(encoding="utf-8"))["always"]
     order = rec6 + [t for t in alw if t not in rec6]
     assert len(order) == 33 and len(set(order)) == 33, len(order)
+elif TASKSET == "rule":
+    # 2026-11-25: does the order-robust SEARCH RULE (E4B: +1/round on order-sensitive tasks, 5 replications) make the
+    # 31B's flaky tasks land more? Baseline = the B+C submission pack (gemma-submit-ca5-bc-time10-cmd60: ca5 bytes +
+    # eval_config 28/10/120/60). Treatment = the same + the SEARCH RULE paragraph after workflow step 1 of system.md
+    # (byte-identical text and anchor to the E4B arm). ONLY system.md differs. Tasks = the 12 31B tasks with a
+    # 15-85% solve rate over >= 4 recorded 31B attempts (`Outputs/_31b_flaky_pick.py`).
+    from kaggle_pkg._build_e4b_search_rule_ab import RULE, STEP1
+    import hashlib as _hl
+    CA5 = K.parent / "Outputs" / "v7_31b_full129" / "agentcfg" / "agent_ca5"
+    BASE_EVAL = (CA5 / "eval_config.yaml").read_text(encoding="utf-8")
+    BC = BASE_EVAL.replace("timeout_seconds: 300", "timeout_seconds: 60").replace("max_time_minutes: 8", "max_time_minutes: 10")
+    assert BC.count("timeout_seconds: 60") == 1 and BC.count("max_time_minutes: 10") == 1, BC
+    assert _hl.sha1(BC.encode()).hexdigest()[:12] == "9992f8abe543", _hl.sha1(BC.encode()).hexdigest()
+    SYS = (CA5 / "prompts" / "system.md").read_bytes()
+    assert _hl.sha1(SYS).hexdigest()[:12] == "b08b32a2438d", _hl.sha1(SYS).hexdigest()
+    s = SYS.decode("utf-8")
+    assert s.count(STEP1) == 1, "ca5 step-1 anchor not found exactly once"
+    SYS_RULE = s.replace(STEP1, STEP1 + "\n" + RULE, 1).encode("utf-8")
+    ARMS = {"A_bc": {"eval_config.yaml": BC.encode()},
+            "B_bc_rule": {"eval_config.yaml": BC.encode(), "prompts/system.md": SYS_RULE}}
+    DST = K / "push_31b_rule_flaky"
+    SLUG = "ca5-31b-bc-rule-flaky"
+    EVAL_BUDGET_SECONDS = int(7.5 * 3600)
+    MAX_ROUNDS = 8
+    PER_ARM_CONC = 3
+    CHUNK = 6
+    order = ["fastapi_11194", "rich_3063", "fastapi_15589", "rich_3777", "fastapi_14419", "rich_4079",
+             "fastapi_5624", "rich_3480", "fastapi_14616", "rich_3521", "fastapi_14851", "rich_3278"]
+    assert len(set(order)) == 12 and all(t in set(live["order"]) for t in order), [t for t in order if t not in set(live["order"])]
+elif TASKSET == "facts":
+    # 2026-11-26: 31B "harness facts" redesign (user: redesign the prompt around fact + narrow-action rules, test it).
+    # Each rule = one harness fact the 31B trips over in the B+C traces (ca5-31b-bc-rule-flaky, A arm) + one action
+    # that only fires when that fact bites. No change to the default search. Baseline A = B+C (same as last run).
+    import hashlib as _hl
+    CA5 = K.parent / "Outputs" / "v7_31b_full129" / "agentcfg" / "agent_ca5"
+    BASE_EVAL = (CA5 / "eval_config.yaml").read_text(encoding="utf-8")
+    BC = BASE_EVAL.replace("timeout_seconds: 300", "timeout_seconds: 60").replace("max_time_minutes: 8", "max_time_minutes: 10")
+    assert _hl.sha1(BC.encode()).hexdigest()[:12] == "9992f8abe543"
+    SYS = (CA5 / "prompts" / "system.md").read_bytes()
+    assert _hl.sha1(SYS).hexdigest()[:12] == "b08b32a2438d"
+    s = SYS.decode("utf-8")
+    OLD_STEP1 = "Find the code with 1 `run_command` grep, or `read_file` for a whole file."
+    NEW_STEP1 = "Find the code with 1 `run_command` grep, then read a span around the hit (see FACT 2)."
+    assert s.count(OLD_STEP1) == 1
+    s = s.replace(OLD_STEP1, NEW_STEP1, 1)
+    FACTS = (
+        "## HOW THIS ENVIRONMENT BEHAVES (facts, each with the one thing to do about it)\n"
+        "FACT 1 - command output is silently cut at 5,000 characters (there is no marker). If a search prints a long "
+        "block, assume it was cut off and never conclude a file or symbol is absent. Re-run the SAME search narrower: a "
+        "subdirectory, `--include='*.py'`, `| grep -v test`, or a more specific term.\n"
+        "FACT 2 - `read_file` returns at most 150 lines (and 10,000 characters) per call; the result says `is_truncated` "
+        "and `total_lines`. A whole-file read of a long file shows only lines 1-150 and costs a second call. For a file "
+        "longer than 150 lines, `grep -n '<symbol>' <file>` first, then read about 60-120 lines around the hit "
+        "(`sed -n 'A,Bp' <file>` or `read_file` with start_line/end_line).\n"
+        "FACT 3 - the session is cut at the time limit with NO warning, and your own long deliberation is what spends "
+        "the clock (one long turn costs 1-2 minutes; tools take seconds). `get_status` (free) shows "
+        "`time_seconds_remaining`. If it is under 240 and you have not edited yet, make your edit NOW with your best "
+        "hypothesis. If it is under 90, submit. Keep each turn to a few sentences of reasoning, then act.\n\n")
+    ANCHOR = "## Workflow (tight)\n"
+    assert s.count(ANCHOR) == 1
+    s = s.replace(ANCHOR, FACTS + ANCHOR, 1)
+    SYS_FACTS = s.encode("utf-8")
+    ARMS = {"A_bc": {"eval_config.yaml": BC.encode()},
+            "B_bc_facts": {"eval_config.yaml": BC.encode(), "prompts/system.md": SYS_FACTS}}
+    DST = K / "push_31b_facts"
+    SLUG = "ca5-31b-bc-facts"
+    EVAL_BUDGET_SECONDS = int(7.5 * 3600)
+    MAX_ROUNDS = 6
+    PER_ARM_CONC = 3
+    CHUNK = 6
+    flaky = ["fastapi_11194", "rich_3063", "fastapi_15589", "rich_3777", "fastapi_14419", "rich_4079",
+             "fastapi_5624", "rich_3480", "fastapi_14616", "rich_3521", "fastapi_14851", "rich_3278"]
+    guards = ["fastapi_14492", "rich_2725", "fastapi_9753", "rich_3043", "fastapi_14077", "rich_4077"]
+    order = flaky + guards
+    assert len(set(order)) == 18 and all(t in set(live["order"]) for t in order), [t for t in order if t not in set(live["order"])]
+elif TASKSET == "calls40":
+    # 2026-11-26 smoke test (user: <= 3 rounds, 12 Kaggle hours left): facts prompt at 28 calls vs the same prompt at
+    # 40 calls with its stated budget and commit thresholds rescaled (28 -> 40; 14/7/3 -> 20/10/4). Time cap 10 min
+    # and command timeout 60 s unchanged in both arms. 12 flaky tasks x 3 rounds x 2 arms = 72 attempts.
+    import hashlib as _hl
+    CA5 = K.parent / "Outputs" / "v7_31b_full129" / "agentcfg" / "agent_ca5"
+    BASE_EVAL = (CA5 / "eval_config.yaml").read_text(encoding="utf-8")
+    BC = BASE_EVAL.replace("timeout_seconds: 300", "timeout_seconds: 60").replace("max_time_minutes: 8", "max_time_minutes: 10")
+    assert _hl.sha1(BC.encode()).hexdigest()[:12] == "9992f8abe543"
+    BC40 = BC.replace("max_tool_calls: 28", "max_tool_calls: 40")
+    assert BC40.count("max_tool_calls: 40") == 1
+    FACTS_NB = json.loads((K / "push_31b_facts" / "ca5-31b-bc-facts.ipynb").read_text(encoding="utf-8"))
+    _c2 = "".join(FACTS_NB["cells"][2]["source"])
+    _blk = dict(re.findall(r'_d = Path\("/kaggle/working/agent_(\w+)"\).*?json\.loads\((".*?")\)\.items\(\)', _c2, re.S))
+    SYS_FACTS = base64.b64decode(json.loads(json.loads(_blk["B_bc_facts"]))["prompts/system.md"])
+    assert _hl.sha1(SYS_FACTS).hexdigest()[:12] == "290cdb98028c", _hl.sha1(SYS_FACTS).hexdigest()
+    s40 = SYS_FACTS.decode("utf-8")
+    for old, new in (("HARD budget of ~28 tool calls", "HARD budget of ~40 tool calls"),
+                     ("**tool_calls_remaining <= 14**", "**tool_calls_remaining <= 20**"),
+                     ("**tool_calls_remaining <= 7**", "**tool_calls_remaining <= 10**"),
+                     ("**tool_calls_remaining <= 3**", "**tool_calls_remaining <= 4**"),
+                     ('Knowing "I have 19 calls left"', 'Knowing "I have 27 calls left"')):
+        assert s40.count(old) == 1, old
+        s40 = s40.replace(old, new, 1)
+    ARMS = {"A_facts28": {"eval_config.yaml": BC.encode(), "prompts/system.md": SYS_FACTS},
+            "B_facts40": {"eval_config.yaml": BC40.encode(), "prompts/system.md": s40.encode("utf-8")}}
+    DST = K / "push_31b_calls40"
+    SLUG = "ca5-31b-facts-calls40"
+    EVAL_BUDGET_SECONDS = int(3.0 * 3600)
+    MAX_ROUNDS = 3
+    PER_ARM_CONC = 3
+    CHUNK = 6
+    order = ["fastapi_11194", "rich_3063", "fastapi_15589", "rich_3777", "fastapi_14419", "rich_4079",
+             "fastapi_5624", "rich_3480", "fastapi_14616", "rich_3521", "fastapi_14851", "rich_3278"]
 elif TASKSET == "timeout":
     # The 6 RECOVERABLE timeout tasks (31B solves each in other runs; the 8-min clock blocks it) x 6 reps x 3 arms.
     # ONLY eval_config differs: A = ca5 28/8/120/300 (control), B = timeout_seconds 300 -> 60 (kill hung repro

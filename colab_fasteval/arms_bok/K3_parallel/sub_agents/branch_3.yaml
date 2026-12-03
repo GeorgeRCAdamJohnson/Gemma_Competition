@@ -1,0 +1,6 @@
+name: branch_3
+agent_class: SequentialAgent
+description: fixer 3 edits _c3, then gate 3 judges it
+sub_agents:
+  - config_path: fixer_c3.yaml
+  - config_path: gate_c3.yaml

@@ -1,34 +1,46 @@
 ﻿# Measure Before You Tune: Building and Auditing a Gemma 4 Coding Agent
 
-*Gemma 4 Developer Agent competition (Kaggle), 2026-10-01 to 2026-12-02. Narrative draft v1, 2026-11-23.
-Sources: `GEMMA_EXPERIMENT_LOG.md` (the dated record of every experiment), the project intel database
-(`kb/attemptdb/`), and the figures in this folder. Items marked [AUTHOR] need the author's input.*
+*Gemma 4 Developer Agent competition (Kaggle), 2026-10-01 to 2026-12-02. Version 3, 2026-12-03, with final
+private scores (v1 of 2026-11-23 kept as `WRITEUP_v1_20261123.md`). Sources: `GEMMA_EXPERIMENT_LOG.md` (the dated
+record of every experiment) and the project intel database (`kb/attemptdb/`).*
 
 ## Summary
 
-We built single-agent coding agents on Gemma 4 for a benchmark where an agent reads a Python repository and an issue,
-edits the code, and is scored by hidden tests on private repositories. Our 31B agent ("ca5") reached **0.20 on the
-public leaderboard (12 of 58 tasks), rank 389 of 6,610 teams**. Our small-model agent (E4B with a repair-decisions
-LoRA) is our entry for the $10K small-model prize: best draw **0.08, tied for 35th of 1,377 teams** (the 0.08 band covers
-ranks 35-206), mean **4.0 of 58** over three draws. The small-model top is 0.12 (7 tasks), two tasks above our best draw.
+We built coding agents on Gemma 4 for a benchmark where an agent reads a Python repository and an issue, edits the
+code, and is scored by hidden tests on private repositories. Our selected 31B agent ("ca5") scored **0.20 public
+(rank 416 of 7,238) and 0.13 private**. Our best private result was an earlier 31B draw we did not select,
+Sibling-Conform A3 hard version 2, at **0.18 on both boards**; on private, 0.18 shares ranks 44-305, inside the top
+5%. Our best small-model (E4B) draw scored **0.08 private** (v1.1 LoRA pack, 0.06 public). The E4B pack we used most
+(repair-decisions v1) averaged **3.4 of 58 public tasks over seven draws**. Section 16 covers the private board.
 
-The score is not the main result. What we can show is that we know *why* the agents succeed and fail, at the level
-of individual attempts, and that we can tell a real improvement from noise:
+In the last week we built the E4B agent with the largest measured gain over our own baseline: three fixers work on private
+copies of the repository in parallel, each checks its edit against the existing tests, and a selector submits the
+fix most of them agree on. On our 39-task practice set it solved **+2.1 tasks per round (+17%)** against the
+unchanged pack, paired over 351 task-rounds (z = +2.45), and three of its rounds solved 17 of 39, above the best of
+208 earlier E4B rounds (16). In a scorer-like sandbox on all 129 public tasks it solved 28 against the baseline's 19
+(z = +2.50). On the board its two draws scored 0.06 and 0.05 public and 0.03 private, inside the noise. Section 15
+explains why we call it a real result and what it does not show.
+
+The rest of what we can show is that we know *why* the agents succeed and fail, at the level of individual attempts,
+and that we can tell a real improvement from noise:
 
 1. **The leaderboard is a 58-task sample with truncated scores**, so byte-identical submissions of our best agent
    scored between 0.13 and 0.20. We worked out the denominator from the gaps in 3,712 team scores, and we sized
    every later experiment against that noise.
-2. **We built a database of every agent attempt the project ran**: 17,601 unique attempts, 10,669 full traces,
+2. **We built a database of every agent attempt the project ran**: 28,088 unique attempts, 21,068 full traces,
    step- and tool-call-level detail, joined to GPU server logs, registrations and the experiment log. Every claim in
    this document can be re-derived from it.
 3. **Both models fail the same way.** When our agents fail, they usually found the right file and wrote the wrong
    fix. The 31B reaches a file the reference fix touches in 74% of attempts but solves 37%. For E4B, "right file,
    wrong fix" is 55% of failures on the tasks it sometimes solves, and on several hard tasks it writes the *same*
    wrong fix every time.
-4. **Nothing we or the public tried moves that number.** Across 32 measured E4B arms, no prompt, skill, budget or
-   adapter changed where the agent edits or whether its fix is correct; arms only changed how much work the agent
+4. **No single-attempt change moved fix correctness.** Across 32 measured E4B arms, and five LoRA adapters tested
+   since, no prompt, skill, budget or adapter changed whether a fix is correct; arms changed how much work the agent
    did. Re-running the four public 0.22 notebooks on our rig showed none of them beats ca5, and a trained public 31B
    adapter swapped one failure type for another without adding solves.
+5. **What worked was more attempts, checked by tests.** E4B solves most of its tasks only some of the time. Three
+   independent attempts per task, with test-checked selection, turned more of those into solves without making any
+   single attempt better. The scorer runs one task at a time on four GPUs, so the extra attempts cost little time.
 
 The rest of this document tells how we got there, including what did not work.
 
@@ -128,13 +140,15 @@ combined pack scored 0.15, 0.17 and 0.13, inside ca5's own spread, so we kept ca
 By week seven the project held thousands of runs across Kaggle, Colab and local rigs, in a dozen formats. We built
 `kb/attemptdb`:
 
-- **Content.** 17,601 unique agent attempts (41,837 rows before deduplication), 10,669 traces decomposed into steps
-  and tool calls (tool, arguments, file, command kind, latency, error, edit diff, whether the call touched a gold
+- **Content.** 28,088 unique agent attempts (62,373 rows before deduplication; 17,601 at the 11-23 draft), 21,068
+  traces decomposed into steps and tool calls (tool, arguments, file, command kind, latency, error, edit diff, whether the call touched a gold
   file), per-attempt behaviour features, inference-server metrics and errors joined to each attempt's GPU lane,
   agent bundles with diffs against the baseline, 34,000 crawled documents and all 2,600 experiment-log sections with
   full-text search.
-- **Validation.** 27 checks re-derive previously recorded results (paired totals, per-round counts, bundle hashes,
-  overflow errors matched to the right GPU lane in 306 of 306 cases) and run after every rebuild.
+- **Validation.** Checks re-derive previously recorded results (paired totals, per-round counts, bundle hashes,
+  overflow errors matched to the right GPU lane in 306 of 306 cases) and run after every rebuild; the database now
+  appends new runs instead of rebuilding. After the final append one check flags a single trace (rich_3063 in a
+  v1.1 run) whose recorded prompt of 32,486 tokens is above the context limit minus the output reserve; unexplained.
 - **Use as a guard.** `q.py --prior "<idea>"` searches the log and documents before any idea is called new. It caught
   us twice in one afternoon proposing levers the project had already tested.
 
@@ -211,15 +225,49 @@ Running hundreds of experiments under daily submission limits needed reliable ma
 - **Repeat measurements** as a baseline: 1,700 attempts (17 swing tasks x 100) of the current E4B submission give
   per-task solve rates to within about +-10 points, the reference for evaluating the next adapter.
 
-## 12. Where we are going
+## 12. The last adapter push, and what it taught (11-23 to 11-29)
 
-Fix correctness is the shared weakness and the lever nothing has moved. Our next step is a multi-pattern repair LoRA
-trained on an independent public corpus (the benchmark tasks are held out), targeting right-file wrong-fix behaviour,
-wrong-file attractors and read discipline, with patterns admitted only if they replicated. It is evaluated on held-out
-cohorts with mechanism measures first (first-edit location, right-file conversion, recurring-wrong-fix share, overflow,
-time per attempt), then solves. A synthetic length probe already showed a concrete limit: on one L4 the frozen trainer
-runs out of memory at 4,668 supervised tokens, because it materialises full-vocabulary fp32 logits for every target
-token at once (4.56 GiB); chunking the loss removes that limit.
+The 11-23 draft ended with a plan: a multi-pattern repair LoRA trained on an independent public corpus, judged on
+mechanism measures first. We ran it, and four things came out of it.
+
+**No adapter moved solves.** Each checkpoint was tested against the same 850-attempt baseline (17 swing tasks x 50):
+
+| Adapter | Gain vs baseline | Without fastapi_14492 |
+|---|---|---|
+| multi-flaw epoch 2 | +2.0 pts (t 1.16) | -0.7 pts |
+| multi-flaw epoch 4 | +3.8 pts (t 2.22, bar +4.0) | +0.7 pts |
+| multi-flaw epoch 7 (stopped at 232) | -2.5 pts | about -3.0 pts |
+
+A 20-round A/B of the submitted repair-decisions adapter on the v1.1 pack (1,560 attempts) gave 12.00 vs 11.90 per
+round (t 0.17). Reading its weights explained why: it was the engineering pilot, 3 optimizer updates at rank 8, and
+its largest weight change is far below the int4 base model's quantization error. It still shifted the first edit
+onto a gold file by +3.5 points (permutation p = 0.011), but that did not turn into solves.
+
+**The one "adapter effect" was the filesystem.** All of the apparent gain sat on one task, fastapi_14492. Its gold
+file is found by `grep -r` only when the directory listing happens to put it early; on the scorer-like `/tmp`
+workspace the listing hides it. A CPU probe of 797 mined commands over 129 tasks confirmed it: the runs where the
+adapter "worked" were runs with a favourable file order (94-97% of greps showed the gold file, against 0% in the
+baseline). We retracted the effect the same day; the user's challenge ("you're making claims without looking at the
+traces") was right.
+
+**A search rule did help, and then timed out on the board.** Because of the file-order finding we tested one prompt
+rule: list matching file names with `grep -rl ... | sort` before grepping inside them, since output is cut at 5,000
+characters. It passed all four pre-registered criteria (+1.6 tasks per round over 39, t 1.86; +1.3 on the 13
+order-sensitive tasks, t 3.28; no easy task lost; 5% faster). The submitted pack hit the scorer's 12-hour limit and
+was not scored, although our runs showed no slowdown; most likely the pack was already close to the limit and
+this draw went over (not proven). We
+added a 15-minute per-task cap (cost: 1.8% of solves) and the capped packs completed (0.06, 0.01).
+
+**Serving can silently drop the adapter.** An in-run monitor showed vLLM serving 25-30% of LoRA requests without the
+adapter on CUDA-graph lanes (exact base-model logprobs); eager mode fixed it. The fully applied lane solved at the
+same rate (0.316 vs 0.312), so the null was not dilution, but every earlier LoRA A/B on default lanes may have been
+partly diluted.
+
+Two other checks from this week framed what came next. "Lucky" rounds of 15-16 are chance: across 100 rounds the
+spread is slightly below what independent per-task coin flips predict, and a high round is the same ~20 swing tasks
+landing together. And E4B's results are bimodal: on 72 live tasks it never solves 29, rarely solves 16, solves 21
+some of the time and 6 always, with an expected 11.8 per pass. With three perfectly chosen attempts the same rates
+give 18.4. That gap, not any single-attempt lever, is where the remaining E4B solves were.
 
 ## 13. Lessons
 
@@ -232,12 +280,185 @@ before declaring a result; logging retractions; validating infrastructure on GPU
 - Size every A/B for the effect it can detect, and test mechanisms before solve rates.
 - Check the project's own record before calling an idea new.
 - Reproduce scorer conditions (one task at a time) before trusting timing results.
+- Compute the pass@k ceiling in week one. It showed where E4B's missing solves were (more attempts, not better
+  attempts) and would have pointed us at best-of-k a month earlier.
+- Do not rely on prompt rules to change E4B behaviour. Rules aimed at re-reading moved it 8% in late November, as
+  they did in October; structural changes (what the tools allow, what the scripts check) moved it.
+- Treat a GPU lane as a failure point: watch for attempts with zero tool calls and restart the server.
 
 ## 14. Limitations
 
 Practice tasks come from four repositories and the scored tasks are private, so transfer is the open risk. Most
-within-task analyses rest on 15-17 swing tasks. Board numbers are single noisy draws. Several log entries were later
-corrected; the corrections are kept next to the originals.
+within-task analyses rest on 15-17 swing tasks. Board numbers are single noisy draws. The best-of-3 result in section
+15 was measured on the same 39 practice tasks used throughout the project, and some of its fixes came from reading
+traces on those tasks. Several log entries were later corrected; the corrections are kept next to the originals.
+
+## 15. The result we would call a breakthrough: best-of-3 for E4B (11-28 to 12-01)
+
+**Why we tried it.** Section 12 left two facts. E4B solves many tasks only some of the time, and three perfectly
+chosen attempts would raise its expected solves from 11.8 to 18.4 on the live tasks. An offline resample of 3,900
+recorded attempts predicted +1.7 tasks per 39-task round for three attempts with a simple selector: take the
+test-accepted diff that most attempts agree on. A sequential vote had been tried in October (+0.5 per round at +57%
+time), which the 12-hour limit does not allow. The new point was the scorer itself: it runs one task at a time on
+four L4 GPUs, so the GPUs are mostly idle and three attempts can run *in parallel* for roughly the wall time of the
+slowest one.
+
+**The design.** A sequential agent runs three fixer branches in parallel, then a selector:
+- Each fixer keeps the native read and search tools on the untouched repository, but its edit tool is replaced by a
+  skill script that writes into a private git worktree (`_c1` to `_c3`), so branches cannot overwrite each other.
+- After every edit the script runs the existing tests on that copy. A rejected edit is undone, as the baseline's
+  retry loop does; an accepted one is kept.
+- When two branches have produced the same accepted fix, the third is told to stop.
+- The selector applies the largest group of identical accepted diffs, preferring ones where tests actually ran.
+
+**Getting E4B to use it took seven smoke tests.** The obstacles were all about the model's tool habits, not the idea:
+
+| Smoke | What failed | Fix |
+|---|---|---|
+| 1-2 | E4B never adds a `_c1/` prefix to file paths, even after "file not found" errors | stop asking; route edits through a script |
+| 3 | with only skill scripts, 292 calls to tools that no longer existed | keep native read tools, replace only editing |
+| 4 | a setup agent told the fixers the task was already done | remove the setup agent; the first edit creates the copies |
+| 5-6 | edit arguments arrived JSON-escaped twice, so `\n` was written literally | decode, and refuse edits that break parsing |
+| 7 | an "ACCEPTED" message made fixers stop after one of two needed edits; rejects left broken edits in place | reword; undo on reject |
+
+At one task at a time, the working version took 1.03-1.13x the baseline's time (two 8-task smokes, small samples).
+
+**The result.** We pre-registered the bar (+1.0 task per round) and ran the arm against the unchanged v1.1 pack on
+Kaggle 4x L4 (one server per GPU) and on Colab. One Kaggle server stopped responding after 83 minutes and its 41
+zero-call timeouts are excluded; we added a guard that restarts a dead lane.
+
+| | Rounds | Baseline | Best-of-3 | Paired, baseline only / best-of-3 only | z |
+|---|---|---|---|---|---|
+| Kaggle (valid lanes) | 6 | 70 | 91 | 15 / 36 | +2.94 |
+| Colab | 3 | 38 | 38 | 11 / 11 | 0.00 |
+| **Pooled** | **9** | **108** | **129** | **26 / 47** | **+2.45** |
+
+By round the Kaggle runs were +2, +2, +6, +1, +5 and +5; Colab +2, -2 and 0. The arm never hit the 15-minute cap,
+and its mean task time was shorter than the baseline's (286 s vs 302 s). Across all 17 valid passes of the
+best-of-3 family the mean is 14.1 of 39 (sd 1.8), against about 12.2 for the baseline family, and three passes
+reached 17. In 208 earlier E4B passes on these tasks the best was 16.
+
+**Where the gain comes from** matches the reason for building it. Grouping tasks by the baseline's historical solve
+rate (H3P run, four rounds per arm):
+
+| Tasks (baseline solve rate) | Task-runs | Best-of-3 solved | Baseline would expect |
+|---|---|---|---|
+| rare (< 0.15) | 80 | 7-8 | 2.8 |
+| coin-flip (0.15-0.6) | 40 | 16-21 | 14.8 |
+| usual (>= 0.6) | 36 | 29 | 31.5 |
+
+Most of the gain is on tasks one attempt almost never solves; three tries find a fix the single attempt misses. It
+loses a little on easy tasks. The selector's confidence is informative: when all accepted branches agree the pick
+solves 86-91% of the time, against 18-36% when it has to break a tie.
+
+**What did not help.** 10-16% of attempts crashed (about 20% on the hardest tasks): one branch overflowed the 32K
+context, and ADK's parallel agent then cancelled all three branches before the selector ran, leaving an empty patch.
+Three fixes were tested against the arm, each pre-registered:
+- **Fresh context per retry** (each branch a loop, as in the baseline): its first tasks took about twice as long
+  (735 and 769 s against 332 and 358 s on the same task). Stopped after six tasks.
+- **Write each accepted fix to the workspace immediately (H3P):** empty-patch crashes fell from 11 to 6 per 156
+  tasks and solves were 57 vs 53, inside the noise. No crashed attempt solved (0 of 47), with or without a kept
+  patch. Adopted, since it met its pre-registered rule and costs nothing.
+- **Prompt rules against re-reading files and missing arguments (H3P2):** re-reads fell 8% and argument errors 22%,
+  against a pre-registered 25%, and the crash rate did not fall. Solves leaned up (51 vs 44 of 176 on hard tasks,
+  z +0.98). Not adopted.
+
+**A scorer-like test environment, and a gap in ours.** On 12-02 we found that our test environment (Kaggle's
+packages, subprocess sandbox) could grade only 74 of the 129 public tasks: its `install_test_dependencies` returns
+early for the subprocess manager, so tasks whose tests need extra packages always fail. A public notebook by
+zbigniewkirchner rebuilds the scorer's per-repository Python environments, in which 127 tasks pass with their gold
+patch. We ported it and ran one attempt per arm on all 129 tasks (pre-registered):
+
+| | Baseline (v1.1) | Best-of-3 (H3P) |
+|---|---|---|
+| Solved, of 129 | 19 (14.7%) | 28 (21.7%) |
+| Solved by one arm only | 2 | 11 (sign test z +2.50) |
+| Mean task time / tasks at the 15-min cap | 366 s / 5 | 328 s / 0 |
+
+![E4B best-of-3 results](14_best_of_3.png)
+
+The gain holds on the full public set (x1.47). Ten of H3P's 28 solves were on tasks our old environment could not
+grade, so the 39-task cohort behind every earlier E4B measurement left out part of what E4B can solve.
+
+**Repeat runs on the solvable tasks.** We then ran H3P alone on the 49 tasks that pass with the gold patch in this
+environment and that E4B had solved at least once, at six tasks per GPU. Fourteen complete rounds averaged
+**23.2 of 49** (sd 1.48, range 20-26), with no task at the time cap and a 10.6% crash rate, no worse than at four tasks
+per GPU. On the 35 of these tasks with old-environment single-attempt rates, H3P solved 1.18x as often overall and
+1.3x as often on rare tasks. The 2.7x rare-task gain measured on the 39-task cohort did not replicate in this
+environment and task selection.
+
+**On the board.** The best-of-3 arm (submitted 11-30) scored **0.06 (4 tasks)** and the H3P version (12-01) scored
+**0.05 (3 tasks)**; the repair-decisions pack averaged 3.4 tasks over seven draws, with a range of 2 to 5. A model of
+the board fitted to our 13 single-attempt draws first predicted +0.8 to +0.9 board tasks for best-of-3, but it used
+the 2.7x rare-task gain; with the 1.3x seen in the repeat runs the expected gain is nearer +0.3 to +0.5 of a task. That
+is far below the 2-4-task spread of single draws, so a few board scores cannot confirm or refute it. We kept the
+first best-of-3 arm as our small-model final, on its measured gain and because H3P did not score higher.
+
+**Why we call it real, and what it does not show.** It is the largest paired gain we measured for E4B (+2.1 tasks per
+round; the fresh-retry pack's +1.7 in section 6 is next). It was pre-registered, run on two platforms, and matches the
+size and the mechanism the offline resample predicted (+1.7 predicted, concentrated on rare tasks). It works the same
+way as the fresh-retry gain, more attempts checked by tests, but with independent parallel attempts instead of
+sequential retries, which is why it costs little time. It adds solves without making any single attempt better,
+consistent with everything sections 9 and 12 found about E4B. It also held on all 129 public tasks in a scorer-like
+environment (28 vs 19), outside the 39 tasks it was developed on.
+
+What it does not show: the fresh-retry pack also passed locally (t = 3.2) and then scored 0.01 and 0.06 on the
+board, and that is the main reason for caution. Best-of-3 was developed on the same 39 tasks it was measured on; one
+of the two platforms (Colab, three rounds) showed no gain; small-model gains have transferred to the hidden
+repositories at a ratio of 0.2-0.33; and the board has not confirmed it. It is a real result on our measurements and
+an unconfirmed one on the hidden tasks.
+
+**Would it carry to the 31B?** Probably not much. With three perfect attempts the 31B's expected solves on the live
+tasks rise only from 26.7 to 32.0 (+20%, against +56% for E4B), and the 31B is already close to the 12-hour limit,
+which three parallel branches would push further. We did not test it.
+
+## 16. The private board (12-03)
+
+**Our finals.** The 31B ca5 draw that scored 0.20 on public scored **0.13 on private** (rank 3,497 of 7,238; teams
+on 0.13 share ranks 3,000-4,460). The E4B best-of-3 final scored 0.06 public and 0.03 private. Public rank was 416.
+
+**Private scores fall by about a fifth, consistently.** Means over repeated draws of the same pack:
+
+| Pack | Draws | Private mean | Public mean | Private / public |
+|---|---|---|---|---|
+| 31B ca5, identical bytes | 6 | 0.133 | 0.170 | 0.78 |
+| 31B ca5 + 10-min cap + 60 s command timeout | 7 | 0.130 | 0.161 | 0.81 |
+| 31B Sibling-Conform A3 hard | 5 | 0.124 | 0.164 | 0.76 |
+| E4B repair decisions v1 | 7 | 0.037 | 0.054 | 0.68 |
+| E4B best-of-3 (H3, H3P) | 2 | 0.030 | 0.055 | 0.55 |
+
+The 31B packs keep 76-81% of their public score and E4B keeps less, so the private tasks are harder than the public
+ones. Within a pack, the public score of a draw did not predict its private score: the identical-bytes ca5 pack ranged
+0.10-0.17 on private, and its best public draw (0.20) landed at 0.13, its mean. Best-of-3's predicted gain (+0.3 to
++0.5 of a task) is too small to see in two private draws (0.03, 0.03, against a 0.037 mean for repair decisions).
+Our first submission (Sibling-Conform v1) was one of the few that rose: 0.10 public, 0.12 private.
+
+![Every board submission, public and private](01_board_timeline.png)
+![Private vs public, every draw](12_private_vs_public.png)
+
+**Our best result was a draw we did not select.** Sibling-Conform A3 hard, version 2, scored **0.18 on both boards**,
+the highest private score of our 50-odd submissions. On private, 0.18 shares ranks 44-305. Even the last of those is inside the top 5% (rank 362 of 7,238), the
+silver-medal band under Kaggle's usual rules for 1,000+ teams, so selecting it would have meant silver. It was
+submitted on 10-20, early, and Kaggle breaks ties in favour of the earlier submission, so it would probably have
+ranked near the top of that band.
+The same pack's other four draws scored 0.13, 0.13, 0.10 and 0.08 on private (mean 0.11), so version 2 was its
+luckiest draw. Nothing visible beforehand separated it: version 3 had the same public 0.18 and fell to 0.13, and the
+ca5 draw we selected looked better on public at 0.20. It does show that a 31B agent with no exploit can reach 0.18 on
+the harder private tasks.
+
+**The field.** The full leaderboards (7,238 teams, `Outputs/_leaderboard/`, analysis `Outputs/_lb_final.py`) show the
+same pattern at scale. Teams on public 0.22 averaged 0.154 on private, teams on 0.20 0.148, and teams on 0.18 0.147:
+above about 0.18, a public score carried almost no information about private. (These are each team's best selected
+draw, so the field's means are higher than a single draw's would be.) The private board is compressed: one team
+on 0.34, three on 0.22, 39 on 0.20, 262 on 0.18 and 979 on 0.17, so one task (0.017) moves a team hundreds of places.
+
+![Private leaderboard distribution](13_private_leaderboard.png)
+
+The first-place team (0.34 private, 0.25 public) wrote that it did not build a better agent. Before an 11-18 harness
+fix its patches made pytest report tests as passed without running them; afterwards its patches installed hooks that
+activate only inside the target tests, return objects whose equality always holds, and read expected values out of
+the running test's frame. Whether that counts as resolving the issue is for the hosts to decide. The next three
+private scores were 0.22, about 13 tasks of 58, against our pack mean of about 7.7.
 
 ## Appendix: key numbers
 
@@ -246,8 +467,20 @@ corrected; the corrections are kept next to the originals.
 | Public board | 58 tasks, truncated; 6,610 teams; ours 0.20, rank 389 |
 | ca5 identical-bytes board draws | 0.20, 0.18, 0.17, 0.17, 0.17, 0.13 |
 | ca5 on the 85 live tasks (three runs) | 32, 32, 29 |
-| E4B small-model entry (repair-decisions v1) | 0.05, 0.06, 0.08 (mean 4.0 / 58) |
-| Database | 17,601 unique attempts; 10,669 traces; 27 validation checks |
+| E4B repair-decisions v1, seven board draws | 0.05, 0.06, 0.08, 0.05, 0.05, 0.03, 0.06 (mean 3.4 / 58) |
+| E4B best-of-3 board draws | H3 0.06 (4 / 58); H3P 0.05 (3 / 58) |
+| Private board, our finals | 31B ca5 0.13 (rank 3,497 of 7,238); E4B H3 0.03 |
+| Best private draw (not selected) | Sibling-Conform A3 hard v2, 0.18 private / 0.18 public (ranks 44-305) |
+| Private / public, 31B packs | x0.76-0.81 (18 draws); E4B x0.55-0.68 |
+| Public tasks gradable, our old env vs scorer-like | 74 vs 127 of 129 |
+| Scorer-like sandbox, 129 tasks, 1 attempt per arm | baseline 19, best-of-3 28, z +2.50 |
+| Best-of-3, 49 solvable tasks, 14 rounds | mean 23.2 (sd 1.48), crashes 10.6%, 0 at cap |
+| Expected best-of-3 board gain (revised) | +0.3 to +0.5 tasks |
+| Database | 28,287 unique attempts |
+| E4B best-of-3 vs baseline, 39 tasks | 9 rounds, 129 vs 108, discordant 47 vs 26, z +2.45, +2.1 / round |
+| Best single E4B round | 17 / 39 (three best-of-3 passes); 16 before, in 208 passes |
+| E4B pass@1 vs pass@3 (perfect pick), 72 live tasks | 11.8 vs 18.4 |
+| Best-of-3 time vs baseline, one task at a time | x1.03-1.13 (two 8-task smokes) |
 | Practice-round noise | sd 1.47 tasks; ~9 rounds per arm to detect +1.0 |
 | First-edit-on-gold, winners vs losers within task | 52 vs 0 strata, p = 4e-16 |
 | 31B: reaches a gold file / solves | 74% / 37% |
@@ -258,3 +491,9 @@ corrected; the corrections are kept next to the originals.
 Reproduction: `python kb/attemptdb/build.py; python kb/attemptdb/verify.py`, then the analysis scripts named in the
 experiment log entries of 2026-11-21 to 2026-11-23 (`Outputs/_bt_*.py`, `_disc_*.py`, `_swing_dossier.py`,
 `_arm_mechanisms.py`, `_direction_register.py`, `_degradation*.py`, `_lb022_interim.py`, `_ca5lora_summary.py`).
+Best-of-3 (section 15): builders `colab_fasteval/_build_arms_hyb.py`, `_build_arm_h3l.py`, branch scripts in
+`colab_fasteval/bok_src/` (offline tests `run_all_tests.sh`, `test_provcheck.sh`), Kaggle A/B builder
+`kaggle_pkg/_build_hyb3_kaggle_ab.py`, analyses `Outputs/_passk_ceiling.py`, `_select3_sim.py`, `_kaggle_log_pairs.py`,
+`_final_split.py`, `_best_e4b.py`, `_best_v11.py`, `_h3p_deep.py`, `_h3p_branch_stats.py`, `_h3p_levers.py`.
+Scorer-like sandbox: generator `colab_fasteval/_make_scorerlike.py`, Kaggle builders `kaggle_pkg/_build_scorerlike129.py`
+and `_build_h3p_solvable.py`, analyses `Outputs/_scorerlike129_read.py`, `_r20_read.py`, `_board_model.py`.

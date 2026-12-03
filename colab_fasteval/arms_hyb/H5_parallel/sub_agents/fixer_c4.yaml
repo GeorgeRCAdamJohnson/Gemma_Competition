@@ -1,0 +1,14 @@
+name: fixer_c4
+model: gemma-4-e4b-it-qat-w4a16-ct
+include_contents: none
+instruction: !include prompts/fixer_c4.md
+tools:
+  - run_command
+  - read_file
+  - get_status
+  - get_code_neighbors
+  - search_similar_code
+  - get_code_subgraph
+skills:
+  - skills/bok-c4
+generate_content_config: !include configs/sampling.yaml

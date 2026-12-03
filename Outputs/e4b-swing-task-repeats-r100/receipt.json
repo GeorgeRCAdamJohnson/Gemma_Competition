@@ -10,7 +10,9 @@
   "registration_sha256": "a36b2e95910bbc5f96dc8d49d9a13ae8e7fd1eb392b98ac454aaa1b7f17261e2",
   "log": "C:\\Users\\biges\\Gemma\\Gemma_Competition\\GEMMA_EXPERIMENT_LOG.md",
   "registered_at": "2026-11-22T05:03:38.340805+00:00",
-  "phase": "monitoring",
-  "status": "RUNNING",
-  "failure_message": ""
+  "phase": "collected",
+  "status": "COMPLETE",
+  "failure_message": "",
+  "downloaded_files": 9995,
+  "logged_report_sha256": "d993d559b1dd1a5f06fdddbe05af545d8b8500fe1e473026b752c3576a35bf44"
 }

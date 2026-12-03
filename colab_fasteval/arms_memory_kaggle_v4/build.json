@@ -1,0 +1,49 @@
+{
+  "mechanism": "task-state-memory-evidence-ablation",
+  "protocol_revision": 4,
+  "recall_representation": "change-first-v2",
+  "source_files": {
+    "agent.yaml": "a10e6e0641ca2a03c2fe504146849479ad06e20714e7657fd0daa6e45378d08d",
+    "eval_config.yaml": "dcbe03b51fa5315b03657f94fc7dffcc2496f728a505dd794c567918e2cc94e7",
+    "skills/submit-gate/scripts/check.py": "12a954e1e9d2ed3c4c821bc29cc74dd5065c7ce974878cb5c514e4de9dd34d7a",
+    "skills/submit-gate/SKILL.md": "6abe136bf5267169d93aa725294ef4e57952bad33714badaf236b785a92aff5c",
+    "sub_agents/configs/sampling.yaml": "a49dbd3aab942f75530114279a0094584e78ef0cb1d5a907cde17a4c858cfd3d",
+    "sub_agents/fixer.yaml": "4dd445e8a31d2801b0462a8e26fc8363be0d66539b337ca45a3823f3e0c7c01a",
+    "sub_agents/prompts/fixer.md": "d40f144525bf377be5d889ed6ff0448174e3a73fd515db3936d1082a3395fe65",
+    "sub_agents/prompts/verifier.md": "0d7c72abae493b033683ab6fcb08a0d93a570cf1cc9f3a9d2e23aeadf1a447a2",
+    "sub_agents/verifier.yaml": "e6f21e3236ece4993407b538442d4eaf982d96c7fcc5c5e4e805bb4ad2d4a859"
+  },
+  "baseline_files": {
+    "agent.yaml": "a10e6e0641ca2a03c2fe504146849479ad06e20714e7657fd0daa6e45378d08d",
+    "eval_config.yaml": "dcbe03b51fa5315b03657f94fc7dffcc2496f728a505dd794c567918e2cc94e7",
+    "skills/submit-gate/scripts/check.py": "9a9191f5dd051b36869cb133405477d979b33e4b0127fbdc775cad7cd4e64ab2",
+    "skills/submit-gate/scripts/memory.py": "4404193332216dacd73b3dfb25e607f34bb63d10b4949943f97841d1fce12307",
+    "skills/submit-gate/SKILL.md": "906de3d2331a3f9740e3eb7f27019291b9e5020ea9273abdd78053eab8aa7eb2",
+    "skills/task-memory/scripts/memory.py": "4404193332216dacd73b3dfb25e607f34bb63d10b4949943f97841d1fce12307",
+    "skills/task-memory/SKILL.md": "5413de40c4b15738feadfcd5ee1eccbb8765d578f97a5a45bfcbab2417c7af61",
+    "sub_agents/configs/sampling.yaml": "57c5f47e31052fce588dbade20cd930e76f2783024c810c5913fff5ca7beb37f",
+    "sub_agents/fixer.yaml": "22f0825482b5950b809e415b345b72986aa8cc24ba424cd02028b748e38af4ca",
+    "sub_agents/prompts/fixer.md": "1cf921a843ee57083e73f063a9b1908f5a5d2ce78aa7e769dfb386b6eb950329",
+    "sub_agents/prompts/verifier.md": "8d1a7a6250229fe2215a6070909969d2ff9bbb4bd4159d56443f9e1107944fcb",
+    "sub_agents/verifier.yaml": "e6f21e3236ece4993407b538442d4eaf982d96c7fcc5c5e4e805bb4ad2d4a859"
+  },
+  "memory_files": {
+    "agent.yaml": "a10e6e0641ca2a03c2fe504146849479ad06e20714e7657fd0daa6e45378d08d",
+    "eval_config.yaml": "dcbe03b51fa5315b03657f94fc7dffcc2496f728a505dd794c567918e2cc94e7",
+    "skills/submit-gate/scripts/check.py": "9a9191f5dd051b36869cb133405477d979b33e4b0127fbdc775cad7cd4e64ab2",
+    "skills/submit-gate/scripts/memory.py": "16d2b76256021a50b4d2a46cb4e88ccf2780875e54b0f2bac57957fa79b551c2",
+    "skills/submit-gate/SKILL.md": "906de3d2331a3f9740e3eb7f27019291b9e5020ea9273abdd78053eab8aa7eb2",
+    "skills/task-memory/scripts/memory.py": "16d2b76256021a50b4d2a46cb4e88ccf2780875e54b0f2bac57957fa79b551c2",
+    "skills/task-memory/SKILL.md": "5413de40c4b15738feadfcd5ee1eccbb8765d578f97a5a45bfcbab2417c7af61",
+    "sub_agents/configs/sampling.yaml": "57c5f47e31052fce588dbade20cd930e76f2783024c810c5913fff5ca7beb37f",
+    "sub_agents/fixer.yaml": "22f0825482b5950b809e415b345b72986aa8cc24ba424cd02028b748e38af4ca",
+    "sub_agents/prompts/fixer.md": "1cf921a843ee57083e73f063a9b1908f5a5d2ce78aa7e769dfb386b6eb950329",
+    "sub_agents/prompts/verifier.md": "8d1a7a6250229fe2215a6070909969d2ff9bbb4bd4159d56443f9e1107944fcb",
+    "sub_agents/verifier.yaml": "e6f21e3236ece4993407b538442d4eaf982d96c7fcc5c5e4e805bb4ad2d4a859"
+  },
+  "skill_files": {
+    "scripts/check.py": "9a9191f5dd051b36869cb133405477d979b33e4b0127fbdc775cad7cd4e64ab2",
+    "scripts/memory.py": "16d2b76256021a50b4d2a46cb4e88ccf2780875e54b0f2bac57957fa79b551c2",
+    "SKILL.md": "5413de40c4b15738feadfcd5ee1eccbb8765d578f97a5a45bfcbab2417c7af61"
+  }
+}

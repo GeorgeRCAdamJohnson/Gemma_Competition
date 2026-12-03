@@ -24413,6 +24413,206 @@ They remain untested by the isolated replay and unqualified. A 64-GiB,
 and network charges; two such VMs fit the checked 24-vCPU regional quota.
 No VM was launched by this preparation step.
 
+### 2026-11-24 -- Parallel GCP isolated replay results
+
+Two temporary `e2-highmem-8` instances in `us-central1-a` each supplied
+8 vCPUs and 64 GiB configured memory (the guests reported approximately
+62 GiB). They used an explicit two-hour automatic stop, no service account,
+instance-only SSH keys and the same pinned offline replay image. After
+retrieving and verifying the results, both instances and their auto-delete
+boot disks were deleted.
+
+Five separate one-family replay matrices passed, each with six verified
+task receipts, covering two repetitions of baseline, positive and negative:
+
+- [humanize #295 and #346](Outputs/gcp-replay-receipts-20261124-b-v1/r1/batch-summary.json)
+- [humanize #359 and Babel #1288](Outputs/gcp-replay-receipts-20261124-a-v1/r1/batch-summary.json)
+- [Babel #1132, corrected selectors](Outputs/gcp-replay-receipts-20261124-a-retry-v1/r2/batch-summary.json)
+
+The first Babel #1132 attempt failed all six tasks at collection because the
+selectors omitted the enclosing `ReadPoTestCase` class. Its failed logs are
+preserved in the first VM's archive. The separately versioned
+[v2 recipe](train/data/repair-babel-1132-development-v2.json) corrected only
+the issue and regression selector paths; it passed the unchanged replay gates.
+The first VM's batch summary therefore correctly remains `failed`, even
+though its other two candidates passed.
+
+All three downloaded replay archives and their recorded checksums were
+verified. These are **provisional development results**, not training-ready
+or independent qualified families. Native full-policy history capture,
+completion/token audits, source and semantic independence, evaluation
+separation and all other admission gates remain outstanding.
+
+### 2026-11-24 -- Additional candidate and optimizer-probe preflight
+
+The [expanded metadata scan](Outputs/public-repair-triage-train-gcp-batch-20261124-v4/summary.json)
+examined 292 PRs and returned 15 quarantined leads, not qualifying families.
+Some leads were already in the provisional aggregate. The new
+[Babel #837 recipe](train/data/repair-babel-837-development-v1.json) passed
+pinned archive, license consistency, native-edit preparation and row-schema
+checks; it has not passed isolated replay or source/family qualification.
+Its upstream test selectors include the enclosing `WritePoTestCase` class.
+An older [Babel #220 v2 recipe](train/data/repair-babel-220-development-v2.json)
+also passed native-edit and row-schema preflight. Its first negative control
+was identical to the baseline and was rejected by the native edit tool; v2
+uses a distinct incorrect edit. The historical regression selectors do not
+directly exercise timezone behavior, so oracle adequacy remains open. Both
+recipes are packaged in a [pinned replay bundle](Outputs/gcp-replay-babel-historical-bundle-20261124-v1/build-receipt.json)
+but the two-family bundle has not been run. A separate #837 isolated replay
+failed all six attempts during collection because the pinned image does not
+include `pytz`; its [verified failure receipts](Outputs/gcp-replay-babel-837-receipts-20261124-v1/r1/runner-status.json)
+are retained. It has not passed the behavioral gates. #220 also imports
+`pytz` and should not be replayed unchanged. A further earlier-window scan
+returned 14 quarantined leads, not qualifying families.
+
+The existing [v4 optimizer probe](train/colab_repair_length_probe_v4.ipynb)
+matches its builder and embedded sources, SHA256
+`36db2c13b24d4bf3d311229129dca53594ad2fd87980eed07e3a2bb27e2bb572`.
+Focused v3/v4 CPU tests passed (41 tests), including frozen-loss and
+gradient comparison and the AdamW update check. This does not constitute a
+GPU optimizer-step run, validate an accumulation window, or establish
+training readiness.
+
+The [source-reservation reconciliation](Outputs/source-reservation-benchmark-metadata-20261124-v1/reservation-reconciliation-v1.json)
+finds no exact-name matches for the twelve prospective evaluation groups in
+one pinned benchmark revision, but does not establish eligibility or
+independence. The [validation preflight](Outputs/validation-candidates-20261123-v1/preflight-blocked.json)
+stopped before source searches because all four non-excluded validation
+groups remain ineligible and no validation-only acquisition gate was found.
+No held-out answers were accessed; admitted counts remain 0/0/0.
+
+### 2026-11-24 -- Five native histories captured and token-audited
+
+On the bounded GCP worker, Humanize #295 passed native capture in
+[c1](Outputs/gcp-capture-receipts-20261124-c1/gcp-capture-results-c1.tar.gz).
+Humanize #346 and #359 and Babel #1288 and #1132 passed concurrent native
+captures in [c2](Outputs/gcp-capture-receipts-20261124-c2/gcp-capture-results-c2.tar.gz).
+Both archives and all listed inner checksums were verified; c1 recorded one
+passing family and c2 recorded four, with no failures.
+
+The [separate offline tokenizer audits](Outputs/gcp-capture-token-audit-receipts-20261124-v1/token-audit-results-v1.tar.gz)
+used the pinned tokenizer, the full captured history, an 18,000-token
+development retention cap and each request's 5,000-token completion cap:
+
+| Family | Full tokens | Target tokens |
+| --- | ---: | ---: |
+| [Humanize #295](Outputs/gcp-capture-token-audit-receipts-20261124-v1/humanize-295/assessment.json) | 4,934 | 113 |
+| [Humanize #346](Outputs/gcp-capture-token-audit-receipts-20261124-v1/humanize-346/assessment.json) | 4,953 | 203 |
+| [Humanize #359](Outputs/gcp-capture-token-audit-receipts-20261124-v1/humanize-359/assessment.json) | 4,914 | 134 |
+| [Babel #1288](Outputs/gcp-capture-token-audit-receipts-20261124-v1/babel-1288/assessment.json) | 5,398 | 104 |
+| [Babel #1132](Outputs/gcp-capture-token-audit-receipts-20261124-v1/babel-1132/assessment.json) | 5,081 | 75 |
+
+All five pass both CPU length checks at that cap, but all exceed 4,096 full
+tokens. The audits do not validate GPU training, live serving parity,
+source and semantic independence, or admission. Qualified counts remain
+0/0/0; the aggregate was not rebuilt.
+
+### 2026-11-24 -- Pinned-dependency Babel replay
+
+The [versioned replay bundle](Outputs/gcp-replay-babel-pytz-bundle-20261124-v2/preflight-v1.json)
+kept `pytz` in a separately pinned read-only runtime dependency directory
+and preserved the frozen container image. Its
+[verified results](Outputs/gcp-replay-babel-pytz-receipts-20261124-r3/gcp-replay-results-r3.tar.gz)
+contain two passing six-task matrices: Babel #681 and #621. All twelve task
+receipts, their expected arm outcomes and 72 referenced evidence hashes were
+verified. Their source archives use release-wheel locale-data overlays;
+commit-level CLDR lineage, data licensing and oracle sufficiency remain open.
+
+Babel #837 failed all six tasks because Babel's global locale data were
+absent. Babel #220 failed all six at import because its historical source
+imports `MutableMapping` from `collections`, unavailable in Python 3.12.
+These are not behavioral repair failures. The failed receipts are preserved;
+neither candidate passed replay or entered the aggregate.
+
+A separately versioned [Babel #837 recipe](train/data/repair-babel-837-development-v3.json)
+uses a [documented Babel 2.9.1 wheel-data overlay](Outputs/repair-babel-837-overlay-20261124-v3/provenance-v3.json)
+and passed native-edit and schema preflight. Its subsequent six-task isolated
+replay passed; exact CLDR and revision fidelity, licensing and pickle safety
+remain unverified.
+
+The first temporary GCP worker and its auto-delete boot disk were deleted and
+their absence verified after capture, tokenizer and replay receipts were
+retrieved. The results are provisional and do not change qualified counts.
+
+For packaging #1097, a preliminary comparison with #794 found edits to
+different mechanisms in `specifiers.py`: #794 changes prerelease detection
+for comparison operators, whereas #1097 changes the greater-than local-version
+comparison. This is not exhaustive semantic-deduplication or oracle clearance.
+The [#1097 replay bundle](Outputs/gcp-replay-packaging-1097-bundle-20261124-v1/build-receipt.json)
+was built after the shared-host free-memory guard allowed it. A
+[combined batch](Outputs/gcp-replay-combined-packaging-babel-20261124-v1/build-receipt.json)
+ran #1097 and Babel #837 v3 on a second temporary worker. Both passed their
+six-task matrices; all twelve task receipts and referenced evidence hashes
+were verified in the [result archive](Outputs/gcp-replay-combined-receipts-20261124-r4/gcp-replay-results-r4.tar.gz).
+These remain provisional and do not establish training readiness.
+
+### 2026-11-24 -- Four more native captures and completion-budget checks
+
+The second worker captured Babel #681 and #621
+([c3](Outputs/gcp-capture-receipts-20261124-c3/gcp-capture-results-c3.tar.gz)),
+then packaging #1097 and Babel #837 v3
+([c4](Outputs/gcp-capture-receipts-20261124-c4/gcp-capture-results-c4.tar.gz)).
+Both capture archives and all listed checksums were verified. The
+[pinned-tokenizer audits](Outputs/gcp-capture-token-audit-receipts-20261124-v2/token-audit-results-v2.tar.gz)
+and [second audit batch](Outputs/gcp-capture-token-audit-receipts-20261124-v3/token-audit-results-v3.tar.gz)
+used an 18,000-token retention cap and the captured 5,000-token completion cap:
+
+| Family | Full tokens | Target tokens | CPU disposition |
+| --- | ---: | ---: | --- |
+| [Babel #681](Outputs/gcp-capture-token-audit-receipts-20261124-v2/babel-681/assessment.json) | 6,958 | 65 | Passes both limits |
+| [Babel #621](Outputs/gcp-capture-token-audit-receipts-20261124-v2/babel-621/assessment.json) | 14,703 | 5,159 | Rejected: completion limit |
+| [packaging #1097](Outputs/gcp-capture-token-audit-receipts-20261124-v3/packaging-1097/assessment.json) | 5,189 | 197 | Passes both limits |
+| [Babel #837](Outputs/gcp-capture-token-audit-receipts-20261124-v3/babel-837/assessment.json) | 7,149 | 155 | Passes both limits |
+
+#621 exceeds the frozen completion budget and also has more target tokens
+than the v3 L4 synthetic geometry; it is not admitted. No GPU optimizer step
+or live serving parity was tested. The second worker and its auto-delete boot
+disk were deleted after all receipts were retrieved, and their absence
+verified. Source, license, semantic, split and other admission gates remain
+open; qualified counts remain 0/0/0.
+
+The #681 parent and head both declare CLDR 36 in their pinned import script
+(script SHA256 `fe367d1539e8fa4994803b275083d5e5c8e4a0294faf1ecd4ffe3985864c9e8c`),
+whereas the [Babel 2.7.0 release-tag script](https://github.com/python-babel/babel/blob/v2.7.0/scripts/download_import_cldr.py)
+declares CLDR 35.1. Thus the 2.7.0 wheel overlay is not demonstrated
+revision-faithful, and the passing #681 replay and capture remain provisional.
+For #621, the parent and head import scripts are byte-identical to the
+[2.6.0 release-tag script](https://github.com/python-babel/babel/blob/v2.6.0/scripts/download_import_cldr.py)
+(SHA256 `d50a73563dfcd30042aadda72a8f23b46c1395988992c5e71825bc0d146935f4`)
+and declare CLDR 33; that does not prove which inputs built the wheel.
+The #621 edit spans distant changes, and no safe shorter single native edit
+has been verified; splitting successful edits conflicts with the frozen policy.
+
+### 2026-11-24 -- CLDR-36 replacement preflight and replay moved to GCP
+
+The [new Babel #681 v3 recipe](train/data/repair-babel-681-development-v3.json)
+uses the official Babel 2.8.0 wheel and the pinned CLDR 36 archive instead
+of the mismatched 2.7.0 data. Both historical revisions' CLDR importer and
+download scripts are byte-identical to the 2.8.0 release-tag scripts.
+The [provenance report](Outputs/babel-681-cldr36-preflight-20261124-v2/provenance.json)
+records wheel RECORD verification, unchanged original source members,
+supplemental notices, and per-member hashes. Matching scripts do not prove
+the exact wheel build inputs or byte-for-byte regeneration from CLDR.
+
+A separate 64-GiB GCP worker completed
+[native-edit and schema preflight](Outputs/babel-681-cldr36-preflight-20261124-v2/assessment.json)
+and [all six isolated replay tasks](Outputs/babel-681-cldr36-preflight-20261124-v2/replay-verification.json).
+The unchanged frozen image, read-only dependency mounts and offline/non-root
+container restrictions were retained. All six task receipts and 36 referenced
+evidence hashes were verified. The downloaded
+[result archive](Outputs/gcp-cldr36-receipts-20261124-v1/cldr36-results-v1.tar.gz)
+and all 5,510 checksummed inner files were independently verified locally.
+Linux workspace modes remain preserved in the archive rather than being
+silently converted into Windows capture inputs.
+
+The v3 recipe still needs its own native history capture and token audit;
+the older 2.7.0-overlay receipts do not validate it. No GPU, serving, source,
+license, semantic or split admission was established; counts remain 0/0/0.
+The worker and boot disk were deleted after retrieval and their absence
+verified. Local checks found no running replay containers or shell workers;
+VS Code and the Copilot runtime were substantial memory consumers. No shared
+editor, runtime or other user's process was terminated.
+
 ### 2026-11-23 -- Write-up updated: `Write-up/WRITEUP.md` narrative draft v1 (supersedes PAPER_OUTLINE.md for content)
 Paper Track (`gemma-4-developer-agent-paper`) closed 2026-11-12; we had entered but did not submit. The write-up is kept
 current anyway (portfolio, a solution write-up if we place, project record). Draft covers phases 1-3, measurement
@@ -24429,3 +24629,2219 @@ Score bands (truncated k/58): 0.12 (7 tasks) 2 teams; 0.10 (6) 32 teams, ranks 3
 990-1235; 0.01 1236-1318; 0.00 1319+. ayush04barai ("Ayush Barai") is also at 0.08. Our E4B entry's mean over three
 draws is 4.0/58 (0.069), so its best draw sits one band above its mean. The prize is decided on the private ~71 tasks,
 where the 0.10-0.12 teams' public draws also regress. One task separates us from the 0.10 band and two from the top.
+
+### 2026-11-24 -- Parallel CPU production, exact CLDR regeneration and source-exposure correction
+
+Two dedicated parent-owned `e2-highmem-8` workers ran disjoint CPU work.
+The frozen replay image, trainer, fixer policy, offline/non-root replay
+restrictions, per-task limits and acquisition guard were not changed.
+No GPU, optimizer update, training or serving validation ran.
+
+The following complete native histories passed both the 18,000-token
+development retention limit and their captured 5,000-token completion limit:
+
+| Provisional ID | Full tokens | Supervised tokens |
+|---|---:|---:|
+| Babel #681 corrected v3 | 6,952 | 65 |
+| Babel #1184 | 5,019 | 59 |
+| Babel #1291 | 7,636 | 396 |
+| Funcy #204 | 5,262 | 294 |
+| Funcy #190 | 4,816 | 99 |
+| Funcy #117 | 7,413 | 1,328 |
+| dateutil #1053 | 7,238 | 1,027 |
+| packaging #1446 | 4,990 | 102 |
+| packaging #1218 | 5,094 | 86 |
+| packaging #1093 | 5,920 | 539 |
+| packaging #1024 | 5,489 | 378 |
+| Babel #1275 exact CLDR48.2 v3 | 7,911 | 481 |
+
+Each passed its actual six-task isolated matrix and an additional six
+capture replay tasks. All exceed the old 4,096-token full-sequence cap.
+They are not automatically independent or admitted families.
+
+Receipts were downloaded and independently verified:
+
+- [Corrected #681 capture](Outputs/gcp-parent-a-receipts-20261124-v1/):
+  archive and all 53 checksummed files verified.
+- [Three-case mixed Babel batch](Outputs/gcp-parent-b-receipts-20261124-v2/):
+  archive and all 8,465 checksummed files verified. Its overall failure
+  status is preserved rather than rewritten after later correction.
+- [Five new Funcy/dateutil cases](Outputs/gcp-next5-receipts-20261124-v1/verification.json):
+  all 258 file checksums plus original archived Linux replay snapshots
+  verified against the standard receipt and uniquely matched recipe.
+- [Four packaging cases](Outputs/gcp-packaging4-receipts-20261124-v1/verification.json):
+  all 208 file checksums and original Linux replay snapshots verified.
+- [Exact CLDR48.2 #1275](Outputs/gcp-cldr482-receipts-20261124-v1/verification.json):
+  all 4,107 file checksums verified, with independent source/data checks.
+
+Dateutil #1667 is a real length rejection, not an orchestration failure:
+its matrix and native capture passed, but the complete history is
+**24,203 full / 12,388 supervised tokens**. Both the 18,000 full-token and
+captured 5,000 completion-token limits fail. Its failure receipt and original
+history remain retained; no truncation or policy-incompatible split was used.
+
+The first #1275 recipe's Babel 2.18.0 wheel had CLDR47 data, whereas both
+historical source revisions declare CLDR48.2. Both positive repetitions
+failed an unrelated Thai weekday assertion. The correction downloaded the
+exact source-declared CLDR archive and verified its embedded SHA512, then
+ran each revision's unchanged importer separately inside the frozen,
+network-disabled, read-only-root, non-root container. The independently
+generated parent/head sets contain **1,123 identical data files each**.
+Every original ZIP member's bytes were preserved in the versioned composites,
+and CLDR notices and original inputs are retained. The corrected recipe
+passed all CPU stages. This does not resolve other Babel recipes'
+wheel-build-input ambiguity, licensing admission or source independence.
+
+A [bounded packaging-family review](Outputs/training-packaging-overlap-20261124-v1/assessment.json)
+screened 31 known packaging IDs and directly examined eleven relevant
+comparisons. It treats new #1024 as related to existing #1246; the four new
+IDs therefore yield a conditional increment of **three**, with no admitted
+increment. The
+[training-genealogy evidence](Outputs/training-admission-20261124-v2/assessment.json)
+also contains 36 finite source comparisons for Funcy #177, EXIF #215 and
+dateutil #1583 against the twelve prospective evaluation groups.
+Selected-evaluation overlap/isolation remains separate.
+
+Evaluation-source investigation found substantive blockers:
+
+- [Pinned, metadata-only benchmark queries](Outputs/evaluation-derived-source-benchmark-20261124-v1/assessment.json)
+  found **two Jedi rows**. Because Parso was extracted from Jedi, exclude
+  that related lineage rather than relying on Parso's exact-name zero.
+- GPXpy had two benchmark rows and was rejected before opening candidate
+  issues or fixes. Four other replacement sources have metadata-only
+  exact-name zeros, which are not eligibility.
+- The [finite source-clearance package](Outputs/evaluation-source-clearance-20261124-v1/assessment-v3.json)
+  found one pypa/build row. Its relationship to pyproject-hooks requires
+  authored-lineage adjudication; dependency/replacement wording alone is
+  not proof of shared authored source.
+- The [indexed follow-up](Outputs/prospective-evaluation-source-exposure-20261124-v1/followup-v3.json)
+  resolved its 37 previously unknown fields, but that indexed scope alone
+  missed a real earlier tool observation.
+- The [raw/package history adjudication](Outputs/evaluation-history-exposure-20261124-v6/source-scope-adjudication-v1.json)
+  covered **1,778,396,305 bytes / 149,076 records** across eight available
+  local sessions; **107,763 records** precede the cutoff and all headers
+  parsed. Its 209 unique matching events include dependency/control metadata,
+  source bookkeeping and JavaScript Promise usage. Twenty file-read scopes
+  were independently identified without opening held-out answers.
+  Crucially, a successful pre-reservation sniffio search returned **two
+  candidate-title records**. Sniffio remains quarantined; no returned titles,
+  candidate identifiers, patches or opaque URLs were persisted in the audit.
+  Private history stayed local.
+
+All current evaluation eligibility/seal flags remain false. The inert
+replacement draft is not active. The existing pre-acquisition full-gate
+requirement becomes circular if its semantic receipt must already contain
+selected-candidate evidence: that evidence requires candidate acquisition.
+A separately authorized staged acquisition/qualification decision is needed,
+not manufactured pass flags or a weakened admission gate.
+
+The 48-ID aggregate has not yet been rebuilt at this entry; an explicit
+current-history input refresh is in preparation. Qualified
+train/validation/decision counts remain **0/0/0**, with unchanged 80/20/60
+floors. Both parent VMs and disks are still tracked for explicit cleanup
+after all bounded work and receipt retrieval; automatic STOP alone does not
+delete their disks.
+
+### 2026-11-24 -- Verified 76-ID CPU projection, separate review lanes and cloud cleanup
+
+The old 48-ID snapshot was actually rebuilt, first to 66 provisional IDs
+and then to **76**, using the unchanged task-surface/format producer and
+complete native histories. The
+[66-ID receipt verification](Outputs/provisional-aggregate-verified-receipts-20261124-v1/verification.json)
+verified 86 archived files. The
+[76-ID receipt verification](Outputs/provisional-aggregate-extended-receipts-20261124-v2/verification.json)
+verified **558 files**, 66 capture-input batches and **46,873 supervised
+tokens**. The resulting
+[model-facing projection](Outputs/provisional-aggregate-format-20261124-v2/data.jsonl),
+[encoding](Outputs/provisional-aggregate-format-20261124-v2/encoding.json)
+and [CPU loss assessment](Outputs/provisional-aggregate-format-20261124-v2/cpu-loss-assessment.json)
+are retained. Full lengths are 4,528--12,015 tokens; the largest target is
+4,668 tokens. Frozen target-only next-token loss, gradients, native row
+schema and token-normalized accumulation passed on CPU. This uses synthetic
+hidden states and a 17-symbol mapped vocabulary, not Gemma model numerics.
+
+The original host environment and frozen image were not altered to install
+Torch. After a real missing-Torch failure, a separate hash-locked CPU
+runtime was installed offline from a complete pinned wheelhouse. Its files
+were made read-only and independently verified unchanged before and after
+the numerical checks. The 66-ID snapshot remains unchanged.
+
+Additional complete CPU-history results:
+
+| Provisional ID | Full tokens | Supervised tokens | Retention |
+|---|---:|---:|---|
+| Humanize #49 | 4,652 | 83 | In 76-ID projection |
+| dateutil #147 | 5,104 | 137 | In 76-ID projection |
+| dateutil #460 | 5,037 | 60 | In 76-ID projection |
+| dateutil #601 | 5,032 | 52 | In 76-ID projection |
+| dateutil #700 | 6,579 | 815 | In 76-ID projection |
+| Humanize #297 | 6,251 | 801 | In 76-ID projection |
+| Humanize #287 | 4,798 | 95 | In 76-ID projection |
+| Humanize #328 | 5,290 | 368 | Related to retained #359; excluded |
+| Funcy #227 | 4,934 | 131 | In 76-ID projection |
+| Funcy #213 | 4,754 | 74 | In 76-ID projection |
+| Funcy #196 | 6,567 | 954 | In 76-ID projection |
+| Cerberus #505 | 5,061 | 77 | Separate verified capture; not in 76 |
+
+These passed actual six-task replay, six capture replay tasks and both
+complete-history/completion caps. Original Linux snapshots and all files
+were independently verified in the
+[historical-three](Outputs/gcp-historical3-receipts-20261124-v1/verification.json),
+[dateutil-four](Outputs/gcp-dateutil4-v2-receipts-20261124-v1/verification.json),
+[Humanize-three](Outputs/gcp-humanize3-v2-receipts-20261124-v1/verification.json),
+[Funcy-six](Outputs/gcp-funcy6-receipts-20261124-v1/verification.json)
+and [Cerberus](Outputs/gcp-cerberus1-more-receipts-20261124-v1/verification.json)
+receipts. The bounded
+[Humanize mechanism review](Outputs/training-humanize-overlap-20261124-v1/assessment.json)
+finds #328/#359 share the metric rounding-carry mechanism; all 17 governing
+input hashes were independently verified. Distinct test inputs do not make
+them independent families.
+
+Failures are retained, not converted to successes:
+
+- dateutil #113 fails collection on removed `fractions.gcd`; #450 positives
+  fail on removed `collections.Callable`. No standard-library shim or
+  frozen-image change was used.
+- Funcy #229/#231/#237 stop **before tests** because their original archives
+  contain a linked `AGENTS.md` member. The archive guard was not bypassed,
+  and members were not removed or retyped.
+- The new packaging #1379/#1241/#1384 v1 inputs had incorrect unprefixed
+  ZIP layout. V2 replaced them with untouched official codeload archives,
+  preserving every original file byte. A subsequent v3 corrected existing
+  oracle selectors/package-helper layout for #1379/#1384 only. All failure
+  versions remain recorded, and neither corrected recipe passed its full
+  matrix. #1241 positives pass, but its baseline raises a non-assertion
+  `AttributeError`; it remains rejected. See
+  [v1](Outputs/gcp-packaging3-more-receipts-20261124-v1/verification.json),
+  [v2](Outputs/gcp-packaging3-more-v2-receipts-20261124-v1/verification.json)
+  and [v3](Outputs/gcp-packaging2-more-v3-receipts-20261124-v1/verification.json).
+- A fresh 77-ID aggregate attempt hit its **360-second outer timeout**.
+  Its [verified partial receipt](Outputs/provisional-aggregate-v3-timeout-receipts-20261124-v1/verification.json)
+  retains 63 completed per-batch assessments and no `encoding.json`.
+  This is not a completed dataset or numerical pass. The last complete
+  aggregate remains 76 IDs, with one additional passing Cerberus capture.
+  The recorded failure is a bounded timeout, not an observed OOM.
+
+The [measured incremental throughput](Outputs/cpu-production-throughput-20261124-v1/assessment.json)
+covers 17:45:41--18:26:19 UTC: **20 distinct candidate IDs / 25 recipe-version
+attempts in 40.64 minutes**, 12 complete CPU-history passes, one related-family
+exclusion and 11 retained provisional additions. This is **17.72 raw passes
+or 16.24 retained IDs per observed hour**, including the interval's queue and
+correction time, not a forecast or whole-project throughput.
+**Qualified-family throughput remains zero.**
+
+Independent lanes completed answer-free evidence reviews:
+
+- [Validation source lane](Outputs/validation-source-lane-20261124-v1/assessment.json):
+  zero acquired/qualified; sniffio stays quarantined. A misattributed
+  benchmark-count concern was corrected: pyproject-hooks has zero exact
+  matches, Babel has 15, and pypa/build has one. Hooks/build authored lineage
+  remains unresolved; exact-name zero is not eligibility.
+- [Sealed-decision source lane](Outputs/sealed-decision-source-lane-20261124-v1/assessment.json):
+  reconciliation assigns eight decision and four validation groups.
+  Excluding Parso leaves seven non-excluded provisional decision groups,
+  below the eight-group floor. Zero candidates were acquired or sealed.
+- [Training admission batch review](Outputs/training-admission-batch-20261124-v3/assessment.json):
+  all 76 rows were covered; existing named fail-to-pass Linux matrices were
+  mapped for 58, while 18 were not mapped within the review's finite inputs.
+  This is not proof those 18 lack replay. Its 659 within-source-group
+  task-description comparisons found no exact duplicates; code/test semantic
+  overlap and revision-bound root-notice/license reconciliation remain open.
+
+Both parent-owned workers and their exact boot disks were **deleted**, with
+control-plane absence independently verified:
+[worker A](Outputs/gcp-parent-cleanup-20261124-v1/lane-a.json),
+[worker B](Outputs/gcp-parent-cleanup-20261124-v1/lane-b.json).
+Only then were the seven exact temporary SSH access files removed;
+[access cleanup proof](Outputs/gcp-parent-cleanup-20261124-v1/access-cleanup.json)
+is retained. No shared local process was terminated.
+
+The user reaffirmed **80 train / 20 validation / 60 sealed-decision families**,
+at least eight decision groups and 30 same-location decision cases; no smaller
+training pilot is substituted. Fully qualified counts remain **0/0/0**.
+The next blocking decision is explicit authorization for a separately
+versioned, fail-closed source-screening/acquisition stage, followed by isolated
+candidate qualification and unchanged full admission/sealing requirements.
+Existing guards/reservations were not changed and eligibility was not
+manufactured. Larger CPU queues, independent validation/decision workers and
+batch admission review must preserve held-out answer isolation. GPU,
+optimizer, serving and training remain separately unauthorized.
+
+## 2026-11-24: approved source-first acquisition, four CPU lanes and 77 complete histories
+
+The user subsequently approved the separately versioned staged-acquisition
+workflow and **four CPU workers for at most two hours each**. The immutable
+[authorization receipt](Outputs/staged-source-acquisition-authorization-20261124-v1/approval.json)
+has SHA-256 `765f319a83b557a2c5d36be079a6a809823afccf518549c95a3fd025418479ee`.
+This does not authorize GPUs, optimizer probes, training, serving, relaxed
+floors, eligibility promotion or sealing.
+
+The new [source-first guard](train/staged_source_acquisition_v1.py) leaves the
+legacy guard unchanged. It binds the real approval bytes, source revision,
+local legal-file bytes, reservation snapshots/amendments, aliases and finite
+lineage/exposure evidence. Benchmark checks require the exact pinned
+SWE-rebench revision and complete, nonpartial, metadata-only zero counts for
+all recorded aliases. Review caught and fixed acceptance of arbitrary
+benchmark revisions and known authored lineages outside the reserved group.
+The guard does **not** authenticate raw GitHub API responses or signatures.
+
+The new [isolated evaluation adapter](train/isolated_evaluation_replay_v1.py)
+checks actual GCE identity and role, reissues the source certificate from
+real evidence, fetches the pinned public revision and keeps evaluation
+manifests separate from TRAIN. It reuses the unchanged per-task frozen replay,
+not the legacy TRAIN wrapper. Candidate-bearing errors remain in private
+tracebacks; public output contains opaque errors, counts/gates and one
+receipt-set hash, not individual held-out answers or identities. Parent
+validation of adapter, source-guard and legacy-guard tests passed **49 tests**.
+Source certificates are permissions to acquire, not admission certificates.
+
+Four CPU-only workers were created in `us-central1-a`, within the regional
+24-E2-vCPU quota: two `e2-highmem-8` TRAIN workers and two `e2-highmem-4`
+isolated evaluation workers, **24 vCPUs / 192 GiB RAM** total. Each has no
+service account/scopes, a 20-GB auto-delete boot disk, separate pinned SSH
+identity and a 7,200-second automatic **DELETE**, not STOP. TRAIN A/B started
+at approximately 18:51/18:58 UTC; validation/decision started at 19:24 UTC.
+Their access credentials must not be removed before exact resource cleanup.
+
+All four host bootstraps have now passed. Validation's first APT update timed
+out and cached-index installation failed; neither failure was hidden.
+Recovery used signed official Ubuntu HTTPS archive/security indexes with
+bounded package-manager timeouts. Its Docker daemon, Python venv and pinned
+offline tokenizer runtime were then verified. The frozen replay image and
+its packages were not altered.
+
+The previous 360-second 77-ID aggregate timeout remains preserved. A separate
+retry restored original metadata from the authenticated old-66 receipt,
+compared existing bytes and used a 1,500-second bound. The resulting
+[complete 77-ID projection](Outputs/provisional-aggregate-format-20261124-v3/)
+passed full-history encoding and frozen CPU loss/gradient/accumulation
+checks. [Independent verification](Outputs/provisional-aggregate-extended-receipts-20261124-v3/verification.json)
+checked **608 files, 46,950 supervised tokens, 67 input batches** and unchanged
+original baseline/producer identities. Full lengths are 4,528--12,015; the
+largest target is 4,668. Archive SHA-256:
+`dc922e66783ac8371842773b6a821fdfab977ed02fbbc312d33e8bddefa9d0f7`.
+
+Two concurrent five-candidate CPU cohorts added eight complete histories:
+
+| Cohort | Complete replay/capture/both-cap passes | Honest rejections |
+|---|---|---|
+| [packaging verification](Outputs/gcp-packaging5-next-receipts-20261124-v1/verification.json), 208 files | pypa/packaging#953, pypa/packaging#620, pypa/packaging#561 | pypa/packaging#942: real replay failure; pypa/packaging#513: completion-cap rejection after successful replay/capture |
+| [Funcy verification](Outputs/gcp-funcy5-next-receipts-20261124-v1/verification.json), 258 files | Suor/funcy#180, Suor/funcy#208, Suor/funcy#219, Suor/funcy#222, Suor/funcy#226 | None in this cohort |
+
+Passing IDs are disjoint from the complete 77 and contribute **797** new
+supervised tokens. No failing history was truncated or rescued. The
+[new-eight semantic evidence](Outputs/training-next8-semantic-20261124-v1/evidence.json)
+retains eight bounded causal-defect/oracle leaves, not eight fully admitted
+families. It records the real related/inherited cache-expiry edge between
+Suor/funcy#180 and Suor/funcy#222 and the limits of selected assertions.
+A deliberately broader cache-family policy would count at most seven;
+do not erase that relationship or declare global independence proven.
+There are **85 provisional IDs**, with only **77 in a complete CPU
+projection** at this entry. A separately versioned 85-ID rebuild is running;
+its expected 47,747 targets are not yet a completed numerical result.
+
+The [old-76 admission evidence v6](Outputs/training-admission-batch-20261124-v6/assessment.json)
+closes all 11 formerly weaker archive bindings using original recipe hashes
+or authenticated preparation pairs, including Babel-1291's original pair.
+The ten preparation/root-inventory mismatches now have real legal-leaf
+bytes, including the CLDR 48.2 notice. All 76 Linux matrices are mapped.
+This is not blanket legal clearance: concrete Babel data provenance,
+oracle/semantic families and source-isolation gates remain separate.
+Three non-overlapping TRAIN semantic lanes now cover old packaging,
+old Funcy/Humanize and the mixed Babel/dateutil/EXIF/Cerberus cases.
+
+Isodate, decorator and progress received source-only certificates. Narrow
+live acquisition GO was issued only for isodate on validation and progress
+on decision; no other replacement may acquire before parent alias/split
+reconciliation. Unsupported standalone modules must not be wrapped, and a
+testless source must not receive invented assertion tests.
+
+Private evidence persistence is no longer an unaddressed auto-delete risk:
+a public constant probe successfully round-tripped evaluator OpenSSL CMS
+AES-256-CBC encryption into Windows decryption. The user-held key is
+non-exportable in the Windows CurrentUser certificate store; ciphertext is
+to remain outside the repository in a protected evaluation-custody folder.
+Strict pinned SSH and a verified whole-ciphertext SHA-256 provide transport
+and persisted-blob integrity; CMS CBC alone is not claimed to be AEAD.
+No real held-out archive was decrypted in the training workspace. Actual
+private acquisition/replay/custody counts await the isolated workers'
+answer-free receipts; source GO and a successful encryption probe are not
+proof that held-out cases have been produced or persisted.
+
+**Fully qualified train / validation / sealed-decision remains 0/0/0.**
+Preserve 80/20/60 families, eight decision groups, 30 same-location cases
+and all frozen harness/image/policy/trainer boundaries. This wave has no
+new measured throughput rate yet; the preceding measured interval must
+not be relabeled as this wave's rate. No GPU or optimizer update ran.
+
+### Subsequent completion: 85-ID CPU projection and measured new-cohort rate
+
+The separately versioned
+[85-ID projection](Outputs/provisional-aggregate-format-20261124-v4/)
+has now completed. [Independent verification](Outputs/provisional-aggregate-extended-receipts-20261124-v4/verification.json)
+checked **994 archive files, exactly the prior 77 plus the eight retained new
+IDs, 47,747 supervised tokens and 75 input batches**. The unchanged original
+baseline, exact per-row geometries and frozen numerical producer/trainer
+identities were checked. Full lengths remain 4,528--12,015; largest target
+4,668. Archive SHA-256:
+`613156796d065982eb130ac7323b714280ee1adcacc3cdf52420133436cf5a52`.
+All CPU numerical/native-surface gates passed; training-ready remains false
+and fully qualified counts remain **0/0/0**, with zero GPU/optimizer work.
+The prior 77-ID complete projection and failed rebuild remain immutable.
+
+[New-cohort measured throughput](Outputs/cpu-production-throughput-20261124-v2/assessment.json)
+uses actual Linux receipt archive mtimes, **19:13:58--19:30:04.540635 UTC**:
+10 distinct candidate/recipe attempts, eight replay/capture/both-cap passes
+in **16.109 minutes**, or **29.80 retained provisional IDs per observed hour**.
+One real replay rejection and one history/completion rejection remain in
+the ledger. This finite CPU-production interval excludes earlier production,
+source screening, initial host startup, later semantic/admission work and
+the subsequent aggregate rebuild. It is not an ETA or whole-project rate.
+**Qualified-family throughput remains zero.**
+
+Completed TRAIN worker B and its exact owned boot disk were explicitly
+deleted at approximately 20:03 UTC, with authenticated control-plane absence
+verified in the [cleanup receipts](Outputs/gcp-corpus-cleanup-20261124-v3/train-b/).
+TRAIN A remains temporarily available for any concrete corrections from
+the parallel semantic review; validation/decision remain isolated and
+bounded by their original automatic-delete deadlines. No lease was extended
+and no fifth worker was created.
+
+### Semantic dispositions: raw IDs are not independent scoped families
+
+The [old-packaging review](Outputs/training-packaging-semantic-20261124-v1/assessment.json)
+reviewed all 29 cases, excludes pypa/packaging#1218 as a security-sensitive
+credential-redaction task outside registered V1 scope, and counts
+pypa/packaging#1349 / pypa/packaging#1360 as one mechanism. The
+[old Funcy/Humanize review](Outputs/training-funcy-humanize-semantic-20261124-v1/evidence.json)
+counts Suor/funcy#204 / Suor/funcy#207 and python-humanize/humanize#87 /
+python-humanize/humanize#346 as one mechanism each. Therefore **85 raw
+CPU-verified IDs provide at most 81 scoped mechanism groups after these
+dispositions**, not 85 admitted independent families.
+[The disposition ledger](Outputs/training-family-dispositions-20261124-v1/assessment.json)
+preserves these exclusions/edges without rewriting the historical projection.
+Only pypa/packaging#1024 was the earlier excluded duplicate; its representative
+pypa/packaging#1246 is not newly excluded by ambiguous review instructions.
+
+Specific oracle/negative/receipt questions are undergoing bounded follow-up.
+The existing criterion does not require the negative to have different failure
+counts or behavior from baseline: it requires a plausible wrong edit that
+applies cleanly and fails a named assertion. Also, frozen regression checks
+read the original **parent workspace** tests; comparing parent and head test
+ASTs alone cannot establish that the actual replay control was modified.
+These distinctions prevent invented new requirements and false gap reports.
+
+The [mixed 19-case evidence](Outputs/training-admission-batch-20261124-v7/assessment.json)
+verifies 114 primary receipts, 228 outcome hashes, 228 log hashes and passing
+controls. Its source/legal reconciliation and actual model-task text have
+specific follow-ups; do not re-open verified v6 bindings from stale v5 fields.
+
+A [one-way TRAIN exposure fingerprint bank](Outputs/train-record-overlap-bank-20261124-v1/bank.json)
+hashes the verified raw 85 records' task text and positive old/new edit
+fragments. [All 3,570 pairs](Outputs/train-record-overlap-bank-20261124-v1/assessment.json)
+have zero exact/whitespace-normalized field matches. This is not semantic
+independence or a full-source/negative scan; the confirmed mechanism merges
+demonstrate why textual nonmatches are insufficient. The bank includes
+rejected exposed material intentionally and grants no eligibility.
+
+The [decision metadata screen](Outputs/sealed-decision-source-lane-20261124-v4/metadata-only-screen.json)
+found progress has no test path accepted by the frozen preparer; no private
+acquisition occurred. It screened replacement identities using only public
+repository/tree/benchmark metadata. Munch/Bunch are one real fork lineage,
+not two groups; ExpiringDict is another metadata-only possibility. Neither
+has a new certificate or acquisition GO at this entry. No private source,
+candidate, answer or ciphertext has been produced by the decision lane.
+
+The remaining native-history integration gap is explicit: the frozen capture
+wrapper requires a TRAIN manifest. A separate role-bound evaluation capture
+adapter is being implemented using unchanged frozen native functions, rather
+than relabelling evaluation as TRAIN. A replay pass alone does not close
+validation native-prefix/label/token qualification. Fully qualified counts
+remain **0/0/0**, and training readiness remains false.
+
+### Corrective replay/native completion and evaluator source activation
+
+The [four packaging corrections](Outputs/training-packaging-semantic-20261124-v2/assessment.json)
+now have actual passing frozen six-arm/two-repetition matrices and **fresh full
+native recaptures**, not obsolete negative/selector signatures. The substantive
+negatives fix the review gaps for pypa/packaging#1160 and pypa/packaging#1314;
+original ordering assertions/cache controls close the specified follow-ups for
+pypa/packaging#1392 and pypa/packaging#1492.
+[Independent verification](Outputs/gcp-packaging-semantic-followup4-receipts-20261124-v1/verification.json)
+checked 208 files and original Linux replay snapshots. Capture archive SHA-256:
+`40a64c4aad070e9b72f92c10cb6e49d95f4ec8db2ff3a50867addd893b3cb826`.
+[Matrix evidence](Outputs/gcp-packaging-semantic-followup4-matrix-receipts-20261124-v1/)
+SHA-256: `aec4a2a115e935869ea07144098a954f90c061763aff4c3e0bef3f981d18942d`.
+The first unprivileged, host-only Docker failure remains preserved; the successful
+attempt used the existing root bootstrap context without changing permissions.
+
+| Case | Full tokens | Prefix tokens | Supervised tokens |
+| --- | ---: | ---: | ---: |
+| pypa/packaging#1160 | 5,264 | 5,094 | 170 |
+| pypa/packaging#1314 | 12,025 | 7,357 | 4,668 |
+| pypa/packaging#1392 | 7,908 | 6,515 | 1,393 |
+| pypa/packaging#1492 | 11,616 | 7,140 | 4,476 |
+
+Both caps passed for every complete history. These replace four existing IDs;
+the immutable raw85 projection is not a new89 projection. The new 12,025-token
+geometry is not the exact 12,015-token geometry tested by the earlier synthetic
+L4 probe. No GPU/optimizer/training/serving work occurred.
+
+The [corrected Funcy/Humanize review](Outputs/training-funcy-humanize-semantic-20261124-v2/review.md)
+accepts 28 negatives, binds all29 receipts and unchanged parent controls, and
+resolves Humanize206/287. Choosing reviewed Humanize87 rather than duplicate346
+avoids retaining346's still-untested behavioral-negative replacement.
+[Mixed v8](Outputs/training-admission-batch-20261124-v8/assessment.json) preserves
+v6 bindings and actual task text; the
+[candidate ledger](Outputs/training-candidate-admission-ledger-20261124-v2/ledger.json)
+tracks exact remaining facts. Whole-record81 selection and final admission remain
+separate. After evidence persistence, exact TRAIN A VM/boot-disk absence was
+verified at **20:49:19 UTC**, then only its five access files were removed:
+[cleanup receipts](Outputs/gcp-corpus-cleanup-20261124-v3/train-a/).
+TRAIN B was already deleted; no lease extension or new TRAIN worker was created.
+
+The separate [evaluation capture adapter](train/isolated_evaluation_capture_v1.py)
+passed the parent's combined **63-test** focused command, not a live case.
+Parent-reissued [validation source dispatch](Outputs/validation-source-activation-20261124-v1/activation.json)
+covers SortedContainers/non-security Validators; the
+[decision dispatch](Outputs/decision-source-activation-20261124-v1/activation.json)
+covers Munch/Bunch as one lineage plus ExpiringDict, preserving the validation
+reservation amendment chain. These are source-stage permissions, not admissions.
+Private evaluator ciphertext was persisted outside the repository; no real
+held-out archive was decrypted locally.
+
+The asserted validation temporary-path blocker was retracted: replay was not
+attempted and no actual VM failure had been observed. The
+[public-constant host probe](Outputs/validation-public-environment-probe-20261124-v1/receipt.json)
+then passed `/tmp` creation, roundtrip and cleanup of only its own unique
+directory. This is not a private case/Docker/capture pass. Require genuine
+private receipts before counting evaluation families. **80/20/60, eight decision
+groups and30 same-location cases remain required; fully qualified is0/0/0.**
+
+### Complete-record 81 projection and first isolated decision capture
+
+The [selected candidate data](Outputs/selected-training-mechanisms-projection-20261124-v1/data.jsonl)
+now exists: **81 complete records / 43,262 supervised tokens**, maximum full
+length 12,025 and maximum target 4,668.
+[Independent verification](Outputs/selected-training-mechanisms-projection-20261124-v1/verification.json)
+compared every model line byte-for-byte and every encoded row against its
+immutable source. Four complete fresh histories replace their old variants;
+the security row and three duplicate representatives are omitted. No history,
+target, or source receipt was spliced, truncated, or rewritten.
+The versioned selector identifies itself separately from the frozen per-record
+producer; historical/superseded audit inputs remain explicitly labelled exposure
+provenance, not a claim that frozen prepare directly emitted this selection.
+
+[Frozen CPU validation](Outputs/selected-training-mechanisms-projection-20261124-v1/cpu-loss-assessment.json)
+passed native schema/task surface, target-only loss/gradient checks and
+token-normalized accumulation for all 81 rows; a recomputed resume returned an
+actual native exit 0. Local numerical runtime was PyTorch
+`2.12.0.dev20260408+cu128`, with visible CUDA devices disabled and explicit
+single-threaded CPU tensors, not the earlier cloud CPU 2.10 runtime. No model
+weights, GPU execution, optimizer update or training was involved. Missing pinned
+format dependencies were restored only into an isolated session target; global
+packages and frozen producer/trainer sources were unchanged.
+
+[Admission integration](Outputs/training-candidate-admission-ledger-20261124-v4/integration.json)
+keeps four concrete facts open: generated-data/build-use lineage for Babel 1291
+and 837, and sibling-source scope plus exact 2.7.0 data/wheel lineage for Babel 681.
+Broader finite licensing/attribution, genealogy/exposure, split assignment and
+full qualification also remain distinct; this is **not a training-ready dataset**.
+
+The decision lane produced its first real private family: three six-slot matrix
+attempts, final matrix 6/6, one native capture and one token-audit pass. Munch/Bunch
+is one source lineage, not multiple groups. ExpiringDict's inspected candidate
+could not fit the edit-only adapter because its target was absent at the pinned
+parent. A separately revalidated bidict replacement source was acquired, but no
+bidict candidate was attempted; semver/devtools certificates received no new
+acquisition GO. No evaluation eligibility/admission/sealing was promoted.
+
+Private evidence remains ciphertext-only outside the repository. Parent checked
+the latest validation ciphertext at 111,443,018 bytes and decision ciphertext
+at 8,679,834 bytes by exact SHA-256 without decryption; prior decision ciphertext
+was retained. A separate Linux CMS/Windows
+`EnvelopedCms.ContentInfo.Content` roundtrip recovered **public bytes 0--255**
+exactly, including NUL/non-UTF8 values. Only public test bytes were decrypted;
+the private key was never exported. Validation VM/disk absence was verified
+at 21:06:26 UTC and its five access files removed. The last decision VM/disk
+absence was verified at **21:23:41 UTC**, before its original 21:24:26 deadline;
+its five exact access files were then removed. The
+[batch retirement receipt](Outputs/gcp-corpus-cleanup-20261124-v3/batch-retirement.json)
+binds all four exact-identity VM/disk absence receipts. No lease was extended or
+additional worker created. Further CPU capacity needs renewed authorization.
+**Fully qualified train/validation/decision remains 0/0/0; 80/20/60, eight decision
+groups and 30 same-location decisions remain unchanged.**
+
+### Renewed CPU batch, finite quarantine and runtime-inventory correction
+
+The [renewal approval](Outputs/gcp-corpus-renewal-20261124-v4/approval.json)
+authorized another four CPU workers, two hours each, within the previous
+two 8-vCPU/64-GB plus two 4-vCPU/32-GB ceiling. The new validation operator
+actually passed the public filesystem lifecycle and frozen-container
+restriction probe before the other three workers were scaled:
+[execution preflight](Outputs/validation-v4-public-execution-preflight/).
+An initial unprivileged `cd` failed; executing the entire command in the existing
+authorized bootstrap context resolved it without ownership/socket changes.
+No GPU, optimizer, training or serving run was authorized or launched.
+
+The [revision-bound notice package](Outputs/training-source-notices-20261124-v1/verification.json)
+retains **81 selected bindings / 162 parent-head arms / 157 unique archives /
+472 notice instances**, including the five missing Dateutil parent AUTHORS
+assets and Packaging 1412's complete MIT header. Retention is not legal
+applicability or admission. The
+[finite lineage disposition](Outputs/training-source-lineage-disposition-20261124-v1/assessment.json)
+resolves the cited Hatch commit/file identity, but flags nine Babel revisions
+containing a tzlocal fork for hold/scope adjudication. It also quarantines
+**Babel 1132** after a pinned, answer-free benchmark identifier/base-commit
+metadata match. This is a conservative quarantine, not proof of identical gold
+repair. The original 81-row data and CPU proof remain immutable; they must not
+be treated as an approved training input. **At most 80 candidates remain
+provisional after this quarantine**, before the other lineage/admission checks;
+no clean 80-row projection or admission is claimed.
+
+The renewed validation operator reports **4 of 11 replay matrices passed**,
+four native records and four passing length assessments. All four final
+runtime-integrity verifiers ran and raised `ValueError`; the saved failure
+receipts do not name the differing field. Therefore there are **zero complete
+verified native histories from this batch**. SortedContainers stopped after
+two distinct import-collection failures. Both decision workers completed public
+preflight/packet work only and acquired no private candidate source. Additional
+source certificates and the
+[proposed reservation](Outputs/evaluation-v4-source-broker/source-status-v2.json)
+are source-stage leads, not new acquisition GO or qualifying cases.
+
+Public code inspection and tests with real synthetic `.dist-info` directories
+reproduced a runtime-inventory false positive matching the earlier operator
+diagnosis: the unchanged native producer lazily inserts the frozen harness
+path into `sys.path`, making its already-present distributions newly visible.
+The separate [capture adapter](train/isolated_evaluation_capture_v1.py) now
+includes that byte-pinned path before inventory and deduplicates identical
+search-path entries. It still detects an actual new distribution; existing ADK,
+policy, wheel, dependency and harness-byte guards remain.
+All **16 [focused capture tests](train/tests/test_isolated_evaluation_capture_v1.py)**
+passed. The frozen producer, worker, image and trainer were not edited.
+No failed private history was rerun or promoted; fresh bound verification is
+still required, and this test is not proof of every private failure's cause.
+
+Later automated evaluation stopped at its execution boundary; no cloud RAM
+exhaustion or temporary-path filesystem failure was established. No path
+redirect, permission change or frozen-producer modification was used to
+continue. Parent independently verified the new private validation ciphertext
+at **151,235,858 bytes**, SHA-256
+`0c848c337a4a5c9873a7119a10aceba06f199efbbc1b7345a6a1ca4440355091`,
+without decryption or key export. After no-live-work handoffs,
+[all four exact VM/disk absences](Outputs/gcp-corpus-cleanup-20261124-v4/batch-retirement.json)
+were verified by **2026-11-25 00:49:33.9809829 UTC** and only their 20 named
+SSH access files were removed. No lease extension or fifth worker was created.
+Static TRAIN source review continues without cloud work; further evaluation
+requires a working authorized execution route and any new CPU budget requires
+a separate decision. **Qualified 0/0/0; full 80/20/60, eight decision groups and
+30 same-location decisions remain required.**
+
+#### Static selected-input lineage follow-up
+
+The [nine-row fork-surface review](Outputs/training-babel-tzlocal-exposure-20261124-v1/assessment.json)
+found no direct localtime file reads/targets and no exact eligible
+25-character implementation matches in the selected model surfaces. Two files
+contain localtime imports outside their observed ranges. These are finite
+surface facts, not proof of semantic independence; the retired tzlocal
+source-group/related-lineage hold still requires authorized adjudication.
+
+The [exact selected-input closure](Outputs/selected-babel-input-closure-20261125-v1/verification.json)
+recovers all 12 original native-input files for Babel 1291/681/837 from the
+hash-pinned baseline packet; their candidate/capture/completion/replay bytes
+match the selected immutable inputs. Original pre-capture rows and replay
+manifests for 1291 and 681 were additionally recovered by exact recorded
+fingerprints, not inferred from later recipes.
+
+[Actual snapshot-to-composite comparison](Outputs/selected-babel-input-closure-20261125-v1/composite-use-comparison-v1.json)
+matches every supplied parent-composite file against the captured initial
+workspace: **Babel 681 used the 2.8.0-data composite (760 data files including
+global.dat), not the earlier ledger's 2.7.0 description**; Babel 837 matches the
+2.9.1-data composite (791 data files). Neither comparison proves wheel-data
+regeneration or historical build inputs. The 681 upstream source also changes
+`messages/extract.py` to skip ignored files before opening them, whereas its
+captured positive edits only `numbers.py`. The sibling remains byte-identical
+to the parent throughout capture. This omission is now explicit; its old
+preparation metadata lists no excluded edits, so an accurate versioned
+scope disposition is still needed rather than silently changing old receipts.
+
+Babel 1291's [measured origin gap](Outputs/selected-babel-input-closure-20261125-v1/babel-1291/generated-data-origin-gap-v1.json)
+is concrete: the retained revision archive has zero generated `.dat` files,
+while its actual captured workspace has **1,084**; the captured preparation
+names a different parent archive. Recover that exact augmented archive/build
+origin before declaring generated-data lineage closed. No reviewed package,
+tests or pickle payloads were executed; no model/history/token rows were
+changed and no admission was granted.
+
+#### Follow-up: Babel data origin and selected scope
+
+The [1291 origin assessment](Outputs/selected-babel-input-closure-20261125-v1/babel-1291/generated-data-origin-assessment-v2.json)
+recovers the exact augmented parent archive from the retained Parent B receipt.
+Its 1,084 added `.dat` files match the retained Babel 2.18.0 wheel, and all
+1,271 files match the captured initial snapshot. This verifies the actual
+supplied data bytes, not historical wheel build inputs or CLDR regeneration.
+
+The [681 scope disposition](Outputs/training-babel-681-scope-disposition-v1/assessment.json)
+compares the complete upstream changeset: the selected positive changes
+`numbers.py`, while the upstream `extract.py` and `tests/test_numbers.py`
+changes are absent and both files remain at parent bytes. Static inspection
+supports a task-specific distinction between extraction and decimal formatting;
+oracle sufficiency, data provenance, fork-hold adjudication and other admission
+gates remain open. No original receipts were rewritten and qualified counts
+remain 0/0/0.
+
+The [TRAIN-only fragment screen](Outputs/selected-train-fragment-overlap-20261125-v1/assessment.json)
+found no exact or whitespace-normalized matching model-facing edit fragments or
+problem fields among 3,240 selected-record pairs. It does not establish semantic
+or cross-split independence. A separate aggregate check of the pinned encoding
+found **0 of 81 records within the registered 4,096-token full-sequence cap**;
+the range is 4,528–12,025. Removing the quarantined record leaves 80 provisional
+records, still 0 within that cap. The 18,000-token CPU audit did not amend the
+registration. A separately approved and validated larger context or complete
+shorter histories are required; do not truncate evidence or treat the synthetic
+L4 probe as an optimizer or full-training approval.
+
+The user authorized proceeding on the larger-context path. An inspect-first
+[v5 Colab notebook](train/colab_repair_length_probe_v5.ipynb) is prepared for
+the current maximum synthetic geometry, 12,025 full / 7,357 prefix / 4,668
+target tokens, including one disposable AdamW update. It defaults to inspect
+mode and requires separate GPU authorization; no GPU or optimizer update was
+performed. Focused CPU checks of the notebook and longer-context development
+components passed (20 tests). This is not a full accumulation-window test or
+an admission, training-readiness or serving result.
+The user subsequently [approved one user-run v5 probe](Outputs/colab-exact-length-probe-20261125-v5/approval.json);
+the run started and the user approved continuing after Colab displayed an
+approximately 2.33 CU/hour rate. The notebook's entered 2 CU/hour rate may
+understate actual usage. The [pasted output assessment](Outputs/colab-exact-length-probe-20261125-v5/user-output-assessment.json)
+reports a successful synthetic update: 12,025 full / 7,357 prefix / 4,668
+target tokens, 21,574,748,160 peak allocated bytes, and 28.53 seconds for
+forward/backward/update. The reported Drive receipts and runtime disconnection
+have not been independently verified. This probe does not train or qualify the
+provisional dataset and does not validate the full accumulation window.
+
+The existing source guard was independently rerun against the broker-pinned
+evidence and approval: all eight proposed decision certificates and the one
+additional Isodate validation certificate matched their reissued values.
+The [source-only revalidation](Outputs/evaluation-source-certificate-revalidation-20261125-v1/assessment.json)
+does not activate reservation v6, issue dispatch GO, acquire candidates or
+qualify a family. Venusian's modified-file notice obligations and the
+independent evaluation execution route remain open.
+
+## 2026-11-25: fresh GCP public execution preflight passed
+
+The approved CPU restart's public-preflight condition was exercised on a fresh
+validation-role `e2-highmem-4` VM (`gemma-corpus-validation-20261125-v1`,
+instance ID `8930059068172352723`; boot disk ID `54579644286581971`). The
+instance had no service account or GPU and a 7,200-second automatic DELETE
+lease. On the VM, the public `/tmp` probe created, round-tripped and removed
+its own directory under the actual `validation` role. No private material was
+accessed and no replay, capture or candidate acquisition was attempted.
+
+The exact frozen replay image
+`sha256:cfde067afd9ceac278e5d8e4955ed91a30a80e84ca2729fc995edffb91d9c816`
+was loaded from the hash-verified `pinned-replay-image.tar`
+(`cecad89b31f09fad2bfefb2b9d2c29fee00f120b5a85015f1c3df3ad6c63aaba`).
+Its network-none, read-only-root, dropped-capability restriction probe passed,
+and its dependency digest matched
+`a9d6079356444fa3bda0ff7c7fa9398bb0a0a14e8cd2eddea9a2ba770b4a1460`.
+The VM and boot disk were deleted; exact absence was verified. Receipts:
+[preflight](Outputs/gcp-public-preflight-20261125-v2/preflight-receipt.json),
+[VM](Outputs/gcp-public-preflight-20261125-v2/vm-verification.json),
+[disk](Outputs/gcp-public-preflight-20261125-v2/disk-verification.json),
+[stdout](Outputs/gcp-public-preflight-20261125-v2/remote-public-preflight.stdout.txt),
+[cleanup](Outputs/gcp-public-preflight-20261125-v2/cleanup-verification.json).
+
+This satisfies the public execution preflight condition only. It does not
+activate evaluation reservation v6 or dispatch GO, grant source eligibility,
+qualify any family, or authorize GPU/optimizer/model training. Fully qualified
+TRAIN/validation/decision remains 0/0/0.
+
+## 2026-11-25: validation source-acquisition preflight remains blocked
+
+Ran the unchanged fail-closed validation acquisition preflight against all
+four reserved validation groups: `gweis/isodate`, `pypa/pyproject-hooks`,
+`python-trio/sniffio`, and `python-jsonschema/referencing`. Result: **0/4
+passed**, each with `eligible_false`. The full-gate qualification register
+does not exist. This preflight reads reservations and repository metadata only;
+it does not load candidate issues, fixes, tests, labels, or sealed answers and
+does not acquire sources. No cloud worker was used. Assessment:
+[validation source-acquisition preflight](Outputs/validation-source-acquisition-preflight-20261125-v2/assessment.json).
+
+No source dispatch GO, family qualification, admission, or sealing was issued.
+The next step is to complete the five registered source-group gates for a
+specific reserved validation source and independently review the evidence
+before any acquisition. Qualified TRAIN/validation/decision remains 0/0/0.
+
+## 2026-11-25: Isodate pinned-repository acquisition only
+
+After the user gave Isodate-only GO, independently reissued the role-bound
+validation certificate from the exact pinned evidence and approval. The
+separate full-gate preflight remains **0/4**; this operation did not grant
+eligibility or bypass that result. Built and verified a 32-file,
+source-acquisition-only bundle (SHA-256
+`21950b6ef5edad6e2885a5324fd536240cfcb73fda00b1f87eecfb474830ccb4`,
+manifest
+`248166b7269aa77d2e99b47bf31808a4091eaace791065c98cc0a22176c27ddf`).
+The isolated adapter passed its role, evidence, approval, and certificate
+checks on a validation-role `e2-highmem-4` VM with no service account or
+accelerator and a 7,200-second automatic DELETE limit. Its `acquire` stage
+fetched only the pinned public `gweis/isodate` repository and returned
+`source_acquired`; no candidate issue/PR, private recipe, answer, preparation,
+replay, or training data was acquired. The returned flags remain
+`eligible=false`, `admitted=false`, `sealed=false`, and `training_ready=false`.
+
+The private checkout and full acquisition receipt were not exported. The
+answer-free [source-acquisition summary](Outputs/gcp-isolated-evaluation-acquisition-bundle-20261125-v1/source-acquisition-summary.json)
+and [cleanup verification](Outputs/gcp-isolated-evaluation-acquisition-bundle-20261125-v1/cleanup-verification.json)
+record the outcome. The exact VM and auto-delete boot disk are absent; the
+project SSH metadata entry and generated local SSH key files were removed.
+No GPU, optimizer, model training, family qualification, admission, or sealing
+occurred. Fully qualified TRAIN/validation/decision remains 0/0/0.
+
+
+## 2026-11-25: Multi-flaw E4B LoRA v1 built and staged (training registration)
+
+- Review of `train/colab_e4b_lora_training.ipynb` (Copilot build): it can only train the 12-family synthetic set (the
+  p5 data, no gain: 11.1 vs 11.8 per round); `tool_state_data.validate_rows` rejects the 81 real records
+  ("Invalid agent role"); the records have no validation split; its default Drive data path did not exist; r8/a4,
+  lr 1e-5, q/v only were hard-coded. Not used.
+- Spec: `train/MULTIFLAW_LORA_SPEC.md`. Trainer `train/multiflaw_lora_trainer_v1.py`; notebook builder
+  `train/build_colab_multiflaw_notebook.py` -> `train/colab_e4b_multiflaw_lora.ipynb` (copied to
+  `MyDrive/Colab Notebooks`). Data staged at `MyDrive/gemma_fasteval/training_data/multiflaw_v1` (data.jsonl
+  f86924cf..., encoding.json 699c9897...).
+- Data: pre-tokenised projection rows; split by repo: train 70 (packaging 30, funcy 18, humanize 14, babel 8;
+  40,527 target / 409,750 full tokens), validation 10 (dateutil, cerberus, exif-py; 2,660 target tokens),
+  babel-1132 excluded. Training repos do not overlap eval repos (fastapi, rich, requests, httpx).
+- Settings: r16, alpha 8, dropout 0.05, q/k/v/o/gate/up/down, AdamW lr 2e-5, 5% warmup + cosine to 10%,
+  accumulation 4, 2 epochs = 36 updates, chunked 512-token loss, OOM-skip (abort >10%), checkpoints every 6 updates
+  and per epoch with resume. Basis: Gluzdov public E4B recipe; alpha/r kept at 0.5 because of log L2452 (alpha 32/r16
+  collapse).
+- Local verification: dry run on real rows (36 updates, 18/epoch); mock end-to-end run on the local RTX 4050 with a
+  tiny Gemma3 model on the real encoded rows (targets incl. a layer without k/v, accumulation, LR schedule,
+  checkpoints, time-budget stop, resume to completion with no duplicate updates, serving-format export with
+  `model.language_model.layers.` names, adapter effect > 0, reload equivalence 0.0). Not yet run on E4B.
+- Known gaps: L4 memory with MLP adapters at 12K tokens untested (probe peak 21.6 GB was q/v r8); cached env has no
+  peft (notebook installs peft==0.21.3 --no-deps); experiment runner `tool_lora_runner.py` uses max_lora_rank=8,
+  eval needs 16.
+- Evaluation pre-registration: 17 swing + 5 hard tasks vs the 100-attempt baseline; pass = solve gain above the
+  detectable effect for the run size, no overflow rise, time ratio <= 1.10. Not submitted otherwise.
+
+
+## 2026-11-25: Multi-flaw v1 adapter trained (A100) and Kaggle evaluation PRE-REGISTERED and launched
+
+- Training (Colab A100-80GB, run dir `MyDrive/gemma_fasteval/lora_runs/e4b-multiflaw-v1-20261125`; records copied
+  to `Outputs/e4b-multiflaw-v1-20261125/run_records`): 36/36 updates, 0 OOM skips, peak 22.16 GiB (explains the L4
+  OOMs; the L4 fix moving per-layer embeddings to CPU was not used in this run). Ran with the earlier notebook build
+  (dropout 0.05, no offload) and RESUME into the failed run's folder with no checkpoint, so it trained from scratch;
+  val.jsonl/report.json also carry the failed attempts' update-0 rows. Real held-out validation NLL (dateutil,
+  cerberus, exif-py): 0.3996 -> 0.3848 (epoch 1) -> 0.3726 (epoch 2), -6.8%. Adapter effect on probes: top-1
+  agreement 97.7%, mean KL 0.0068, max logit diff 1.74. Reload equivalence exact.
+- Evaluated adapter: epoch 2 (`checkpoints/step_000036`), sha256 879bbafe...e93e, 516 bf16 tensors, r16/a8,
+  q/k/v/o/gate/up/down. Private dataset `comfyops/e4b-multiflaw-v1`.
+- Runner: `kaggle_pkg/tool_lora_runner.py` now serves at the shipped adapters' rank (max(8, r)); 8 for all earlier
+  runs.
+- Kernel `comfyops/e4b-multiflaw-v1-eval-r50` (builder `kaggle_pkg/_build_e4b_multiflaw_eval.py`): the swing-repeat
+  harness of `comfyops/e4b-swing-task-repeats-r100` (repair-decisions v1 policy of submission 58547656, 4xL4, 12
+  slots/lane, 32K) with only the fixer adapter swapped (served under the same name, agent YAML byte-identical).
+  17 swing tasks x 50 = 850 attempts vs the baseline's 1,700 (594 solved, 34.9%).
+- PASS rule (registration.json): task-stratified solve-rate gain >= +4.0 points with t >= 2; overflow rate not more
+  than 2 points above baseline; mean attempt time ratio <= 1.10. Secondary: gold-file-edit to solve conversion,
+  recurring wrong fix. Otherwise not submitted. Detectable effect at this size ~4 points.
+
+
+## 2026-11-25: Multi-flaw v1 trained to 10 epochs; epoch-7 Kaggle evaluation PRE-REGISTERED and launched
+
+- Continued training (A100, resumes at update 36 and 72; each resume recomputes the cosine schedule, so the LR restarts
+  to 1.18e-5 and 1.46e-5): 180/180 updates, 0 OOM skips, peak 22.29 GiB. Held-out validation NLL by epoch:
+  0.3996, 0.3848, 0.3726, 0.3559, 0.3508, 0.3361, 0.3286, 0.3239 (ep7), 0.3208, 0.3197, 0.3183 (ep10, -20.3%).
+  Adapter effect on generic probes: ep2 top-1 97.7% / KL 0.0068; ep4 99.2% / 0.0048; ep10 95.3% / 0.0086, max logit
+  diff 2.75 (more drift on generic text).
+- Chosen for evaluation (rule stated before ep8-10 finished: take ep7 unless ep8-10 beat it clearly): epoch 7,
+  `checkpoints/step_000126`, sha256 f3087c9c...c7f5. Ep8-10 improved validation NLL by only 1.7% more and ep10 drifts
+  more on generic probes. Dataset `comfyops/e4b-multiflaw-v1-ep7`; kernel `comfyops/e4b-multiflaw-v1-ep7-eval-r50`.
+- Same harness, task set (17 swing x 50 = 850), baseline and PASS rule as the epoch-2 evaluation entry above. The two
+  evaluations are reported separately against the baseline; choosing between them is a second comparison, so a
+  submission decision needs the chosen one to pass on its own.
+- Interim epoch-2 evaluation (184/850 attempts, not a result): 76 solved (41.3%) vs 36.4% expected from baseline task
+  rates; fastapi_14492 7/12 vs baseline 15%.
+
+
+## 2026-11-25: Epoch-7 evaluation STOPPED at 222/850 (below baseline); epoch-4 evaluation PRE-REGISTERED and launched
+
+- Epoch 7 (`comfyops/e4b-multiflaw-v1-ep7-eval-r50`, adapter f3087c9c) cancelled by the user at 222/850 attempts,
+  after the interim read below. Partial log: `Outputs/e4b-multiflaw-v1-ep7-eval-r50/_live_log.txt`. Result
+  (partial, not a completed registration): task-stratified gain -2.7 pts (SE 2.8, t -0.97); complete rounds 5.12/round
+  vs baseline 5.94; overflow 6.8% vs 13.9%. Breaks easy tasks: fastapi_9555 2/13 vs baseline 57% (P(<=2) ~0.3%),
+  fastapi_14077 9/13 vs 91%; loses the epoch-2 fastapi_14492 effect (3/14). Matched on the first 222 attempts:
+  ep7 75 vs ep2 91 solved (-7.2 pts, SE 4.6). Reading: longer training (126 updates) hurts; consistent with its larger
+  drift on generic probes (ep10 95.3% top-1 agreement vs ep4 99.2%).
+- Epoch 2 interim at 646/850: stratified +3.7 pts (SE 1.9, t 1.97), just under the +4.0 / t>=2 bar; complete rounds
+  6.55/round vs 5.94 (+0.61); overflow 11.9%. Gain is almost all fastapi_14492 (26/39 = 67% vs 15%); without it +0.7.
+  Easy tasks intact (fastapi_14077 90%, fastapi_9555 65%).
+- Epoch 4 (``checkpoints/step_000072``, adapter sha256 86d1b8e43d09ab017a12ba7e684b45dee9cfbe98dc1657421f2fa424f6a5bdcb),
+  dataset `comfyops/e4b-multiflaw-v1-ep4`, kernel `comfyops/e4b-multiflaw-v1-ep4-eval-r50`. Same harness, 850
+  attempts, baseline and PASS rule as the epoch-2 entry. Third checkpoint evaluated (ep2, ep7, ep4): whichever is
+  chosen must pass on its own, and the selection among checkpoints is reported as such.
+- Still untested for every adapter: the 22 non-swing cohort tasks (5 always solved, 14 never, 3 partial; 5.60/round
+  under repair-decisions v1). Required before any submission.
+
+
+## 2026-11-25: Epoch-2 multi-flaw evaluation COMPLETE -- FAIL on the pre-registered rule
+
+- `comfyops/e4b-multiflaw-v1-eval-r50` (adapter 879bbafe), 850/850 started, 775 graded, RESULTS_TABLE pasted by
+  the user; verdict script `Outputs/_ep2_final_verdict.py` (baseline = swing r100, one row per attempt).
+- Solves 314/850 (37%), 6.28/round (sd 1.82) vs baseline 5.94 (+0.34 tasks/round).
+- Task-stratified gain **+2.00 pts, SE 1.73, t 1.16** -> FAILS (needs >= +4.0 and t >= 2). Overflow 13.4% vs 13.9%
+  (passes). Mean attempt 400 s vs 383 s, ratio 1.044 (passes).
+- The only real effect is fastapi_14492: 30/50 (60%) vs 15/100 (15%), overflow 14/50 vs 58/100. Without it the gain
+  is -0.69 pts. Interim reads (+4.8 at 352, +3.7 at 646, +3.1 at 768) drifted down as the slow attempts finished.
+- Not submitted. Epoch 4 (`comfyops/e4b-multiflaw-v1-ep4-eval-r50`) still running under the same rule.
+
+
+## 2026-11-25: CORRECTION -- fastapi_14492's "adapter effect" is a run-level filesystem-order artifact
+
+User challenge ("you're making claims without looking at traces") was right. Trace analysis
+(`Outputs/_patch_clusters.py`, `_file_touch.py`, `_trace_reach.py`, `_grep_obs_compare.py`,
+`_grep_order_by_run.py`, `_task_by_experiment.py`; DB rebuilt with the epoch-2 eval, FAILED CHECKS 0):
+- fastapi_14492 is solved iff the patch reaches `docs_src/metadata/tutorial001_1_py39.py` (15/15 base, 30/30 ep2).
+- Identical command `grep -r "MIT" .` returns different output by RUN: tool output is cut at ~6K chars and grep
+  lists files in filesystem order. Swing baseline: the file appears in 0/144 such greps; epoch-2 eval: 65/67. Same
+  docker image (sha256:37c64f7d...) and same `comfyops/gemma129-snapshots`.
+- Across 27 runs with that grep: 9 runs show the file in 97-100% of greps (task solve 38-100%, mostly 65-100%;
+  includes both Seed39 repair-decisions runs and the epoch-2 eval); 18 runs show it in 0-10% (solve 0-25%; includes
+  the swing baseline). Nothing in between. Task dispersion across runs chi2/df = 7.4.
+- Consequences: (1) the epoch-2 adapter has NO measured effect (gain without 14492 = -0.69 pts); my earlier
+  "commits before overflow" mechanism was unverified and wrong. (2) Part of leaderboard noise is per-machine file
+  order on truncated tool output. Other tasks with run-level dispersion to check for the same mechanism:
+  fastapi_14077 (3.5), fastapi_14873 (3.1), fastapi_14463 (2.4). (3) Any run comparison must classify each run's
+  file order first; epoch-4 eval to be classified from its traces.
+- Candidate lever (untested, model-agnostic): order-robust search in the prompt (`grep -rl` first, sorted/narrowed
+  search, "if output looks cut off, narrow it").
+
+
+## 2026-11-25: Filesystem-order probe PRE-REGISTERED and launched (CPU only, no model)
+
+- Purpose: test whether the agent's search output, cut at the harness's 5,000-char `max_stdout_chars`, shows
+  each task's gold files differently on different Kaggle machines.
+- Kernels `comfyops/fs-order-probe-1..5` (identical code, separate sessions; `kaggle_pkg/fs_order_probe.py`,
+  builder `kaggle_pkg/_build_fs_order_probe.py`). Inputs: `comfyops/gemma129-snapshots`; 797 order-dependent
+  search commands mined from real traces for 121 of 129 tasks (`Outputs/fs-order-probe/probe_commands.json`,
+  `kaggle_pkg/_mine_probe_commands.py`). Each task extracted 3x per session (2 dirs on /kaggle/working, 1 on /tmp).
+- Predictions: P1 within a session and filesystem, repeated extraction gives identical output for (nearly) every
+  command; P2 across sessions, order-dependent commands differ for many tasks; P3 some tasks have the gold file inside
+  the 5,000-char window in some sessions and outside in others (fastapi_14492 `grep -r "MIT" .` among them).
+- Report: per task the share of sessions where each mined command shows the gold file in the window, weighted by how
+  often the agent uses the command; list of order-sensitive tasks; whether /kaggle/working and /tmp agree.
+
+
+## 2026-11-25: Filesystem-order probe RESULTS (5 CPU sessions, 797 mined commands, 129 tasks)
+
+Report: `Outputs/fs-order-probe/ORDER_REPORT.md`, `tmp_vs_work_gold.md`; analysis `kaggle_pkg/_analyze_fs_order_probe.py`,
+`Outputs/_probe_tmp_vs_work.py`, `Outputs/_probe_tmp_gold.py`.
+- P1 CONFIRMED: same filesystem in one session -> identical output 3985/3985. /kaggle/working (ext4 loop) vs /tmp
+  (overlay) in the same session agree only 68.9%.
+- P2 CONFIRMED, but only on /kaggle/working: output differs across the 5 machines for 281/797 commands (35%) there,
+  and for 0/797 on /tmp. /kaggle/working is a freshly formatted ext4 per session (random directory hash order);
+  /tmp's order is the same on every machine.
+- P3 CONFIRMED: 38 task/command pairs in 28 tasks flip gold-file visibility inside the 5,000-char window across
+  sessions on /kaggle/working. fastapi_14492 `grep -r "MIT" .` shows the gold file in 3/5 sessions on
+  /kaggle/working and 0/5 on /tmp.
+- WHERE THE SCORER RUNS: the competition Getting Started notebook uses `sandbox='subprocess'` with workspaces at
+  `/tmp/swegemma_sandbox_*` (fixed order). OUR experiments set TMPDIR under `/kaggle/working` (logs show
+  `/kaggle/working/lora_results/.../sandbox_tmp/swegemma_sandbox_*`), so they add a run-level noise source the
+  scorer (very likely) does not have, and their file order differs from the scorer's.
+- Scorer-like /tmp order vs our runs (agent-use-weighted gold visibility, >= 5-pt difference): 17 tasks; 5 harder on
+  the scorer (fastapi_14492 3% vs 37%, rich_3718 35% vs 55%, fastapi_15023, rich_3296, rich_4075), 12 easier
+  (fastapi_11194 43% vs 19%, fastapi_14873 57% vs 47%, fastapi_15589 93% vs 80%, ...).
+- Not verified: that the actual scoring backend uses the same /tmp path as Getting Started (strong inference only).
+- Actions proposed: (1) run future experiments with workspaces on /tmp to match the scorer; (2) order-robust search
+  rule in the prompt (`grep -rl` first / narrow when output ends in `[truncated]`), tested on the scorer-like order.
+
+
+## 2026-11-25: Search-rule A/B PRE-REGISTERED and launched (E4B, workspaces on /tmp)
+
+- Runner change: `kaggle_pkg/memory_isolated_runner.py` now puts each task's sandbox on `/tmp` (`SANDBOX_TMP_ROOT`
+  override), records `sandbox_location.txt` and deletes it after the task; WSL check
+  `kaggle_pkg/_test_sandbox_location.py` passed. Frozen older packages are unaffected (they embed their own copy).
+- New runner mode `prompt_compare` in `kaggle_pkg/tool_lora_runner.py` (paired control/rule arms per task x round,
+  the two arms of a pair on different lanes); builder `kaggle_pkg/_build_e4b_search_rule_ab.py`.
+- Offline basis (CPU probe `comfyops/search-rule-probe` on the scorer-like /tmp order, `Outputs/_rule_probe_eval.py`):
+  for mined searches whose term matches a gold file, gold visible in the 5,000-char window 85.6% (original grep -r)
+  -> 98.8% (`grep -l -r ... | sort`); 19 searches gain, 0 lose; >5,000-char outputs 44 -> 4; fastapi_14492 5% -> 92%.
+- Note: the harness cuts stdout at exactly 5,000 chars with NO marker (execution.py:55); the rule text says so.
+- Kernel `comfyops/e4b-search-rule-ab-r10`: frozen repair-decisions v1 policy (control, byte-identical) vs the same
+  with one SEARCH RULE paragraph after fixer step 1 (only `sub_agents/prompts/fixer.md` differs); shipped
+  repair_decisions_v1 adapter on both; 39 cohort tasks x 10 rounds x 2 arms = 780 attempts; 12 slots per L4 lane.
+- PASS (registration.json): (a) rule total verified solves >= control total over 39 tasks; (b) on the 13
+  order-sensitive tasks the paired gain > 0 with t >= 2; (c) no task control solves >= 9/10 drops below 8/10 under
+  rule; (d) mean attempt time ratio <= 1.10. Also predicted: control on /tmp solves fastapi_14492 rarely (0-25%).
+- Mechanism to report: share of repo-wide searches using -l, share of outputs at the 5,000-char cut, gold-file reach
+  before the first edit, per arm.
+
+
+## 2026-11-25: Epoch-4 evaluation COMPLETE -- FAIL; all three multi-flaw evaluations classified by file order
+
+- Epoch 4 (`comfyops/e4b-multiflaw-v1-ep4-eval-r50`, adapter 86d1b8e4): 850/850, 329 solves (6.58/round, sd 1.55)
+  vs baseline 5.94. Stratified gain +3.76 pts (SE 1.70, t 2.22) -> FAILS the +4.0 bar; overflow 11.2% vs 13.9%;
+  time ratio 0.999. Without fastapi_14492: +0.69 pts (t 0.40). Results table
+  `Outputs/e4b-multiflaw-v1-ep4-eval-r50/RESULTS_TABLE.md`; verdict script `Outputs/_eval_verdict.py`.
+- Epoch 7 final (cancelled, 232 finished): -2.5 pts (t -0.90); fastapi_9555 2/14 vs 57%, fastapi_14077 10/14 vs 91%.
+- File-order class per run (`Outputs/_classify_run_order.py`: share of `grep -r "MIT" .` outputs showing the
+  fastapi_14492 gold file) vs that run's fastapi_14492 solve rate:
+  swing baseline 0% shown -> 15% solved; epoch 7 0% -> 21%; epoch 2 97% -> 60%; epoch 4 94% -> 68%.
+  The fastapi_14492 differences between adapters are entirely the run's file order.
+- Adapter effect on the other 16 swing tasks: epoch 2 -0.69, epoch 4 +0.69, epoch 7 about -3.0 pts. No multi-flaw
+  checkpoint shows a measurable gain; epoch 7 breaks easy tasks. Line closed; not submitted.
+- Data: all three runs collected in full (850/850/233 traces; one empty epoch-2 trace refetched) and in the intel DB
+  (rebuild FAILED CHECKS 0). Executed notebooks saved as `executed_notebook.ipynb` in each run folder.
+
+
+## 2026-11-25: Search-rule A/B COMPLETE -- PASS on all four pre-registered criteria
+
+- `comfyops/e4b-search-rule-ab-r10`: 780/780 started, routing violations 0; workspaces on /tmp. Executed notebook,
+  kernel log and full results (780 traces) in `Outputs/e4b-search-rule-ab-r10/`; verdict
+  `Outputs/_search_rule_verdict.py`; mechanism `Outputs/_search_rule_mechanism.py`, `_ab_first_contact.py`.
+- Verified solves: control 114/390 (11.4/round, sd 1.90), rule 130/390 (13.0/round, sd 1.70).
+  (a) rule >= control: PASS (+16). All 39 tasks paired per round: +1.60 tasks/round, SE 0.86, t 1.86.
+  (b) 13 order-sensitive tasks: +1.30 tasks/round, SE 0.40, t 3.28 -> PASS. Other 26 tasks: +0.30 (SE 0.70).
+  (c) no task solved >= 9/10 by control drops below 8/10: PASS (six 10/10 tasks stay 10/10; rich_3067 9 -> 8).
+  (d) mean attempt 387 s vs 409 s, ratio 0.95: PASS. Overflows 36 vs 44.
+- Largest changes: fastapi_14463 4 -> 10, fastapi_14492 0 -> 6, fastapi_14873 0 -> 3, rich_2725 2 -> 5,
+  fastapi_13537 2 -> 4, fastapi_14458 0 -> 2, rich_2943 1 -> 3; fastapi_9555 6 -> 3, fastapi_9425 7 -> 5,
+  rich_4077 3 -> 1 (within noise at n=10).
+- Control on /tmp solved fastapi_14492 0/10, as predicted from the probe (scorer-like order hides the gold file).
+- MECHANISM differs from the design: the rule arm used `-l` in only 4% of repo-wide greps (control 1%) but ran
+  more of them (2.06 vs 1.33 per attempt) and NARROWED them (`--include="*.py"`, `--exclude-dir`); on
+  fastapi_14492 those narrowed searches surfaced the gold file in 6 attempts, the plain `grep -r "MIT" .` in none.
+  fastapi_14463's gain is not a search effect (both arms read the gold file 10/10); treat it as unexplained.
+- Not yet tested: the 31B ca5 agent with the same rule; leaderboard effect.
+
+
+## 2026-11-25: Single-arm run LAUNCHED -- repair-decisions v1 + search rule, NO LoRA (user decision)
+
+- Checked first: the search-rule A/B control arm is byte-identical to the scored pack
+  `comfyops/gemma-submit-e4b-repair-decisions-v1` (all 9 policy files; adapter 9f6b4291), so the A/B measured
+  "scored pack" vs "scored pack + rule". The LoRA's own contribution has never been measured paired.
+- Kernel `comfyops/e4b-rule-nolora-r10` (builder `kaggle_pkg/_build_e4b_rule_nolora.py`; new runner mode
+  `cohort_repeat`, arm "base", fixer on the base model, routing/compile checks expect the base model). Policy = frozen
+  pack with two edits: the identical SEARCH RULE paragraph in fixer.md and the `adapter: repair_decisions_v1` line
+  removed from fixer.yaml. Adapter still served (serving gates unchanged) but unused. 39 tasks x 10 rounds = 390
+  attempts, 12 slots per lane, workspaces on /tmp.
+- Read (descriptive, not paired): total verified solves and per-task rates vs the A/B rule arm (130/390, 387 s mean)
+  and control (114/390, 409 s); same harness and /tmp order, different session.
+
+
+## 2026-11-25: Best single rounds of today's LoRA runs -- what made them special (`Outputs/BEST_ROUNDS_ANALYSIS.md`)
+
+Script `Outputs/_best_rounds_analysis.py` (DB: attempts_unique + attempt_server_load + attempt_features); runs:
+epoch 2, epoch 4, epoch 7 (partial), A/B rule, A/B control, swing baseline as reference.
+- Round-to-round spread equals chance in every run (sd 1.55-1.90 vs 1.62-1.81 predicted from per-task rates).
+- Best rounds: epoch 2 r8 11/17 (P one round 0.007, P best-of-50 0.31); epoch 4 r2/r5/r7 9/17 (best-of-50 ~1.0);
+  A/B rule r7 15/39 (0.89); A/B control r1/r5 14/39 (0.65); baseline r10/r20/r60 10/17 (0.86). None is
+  unusual for the best of that many rounds.
+- What they had in common: 2-4 low-rate tasks (<30% in that run) solving together (epoch 2 r8: fastapi_13537,
+  fastapi_14458, rich_4077; baseline r10: fastapi_14492, fastapi_14616, fastapi_14873) and no easy task missed.
+  No lane, server-load (kv, running requests) or agent-behaviour difference beyond what solving implies (first edit
+  on gold 75-80% vs 71%).
+- Load: task-adjusted solve rate by load tercile within +-3 pts in every run, no consistent direction.
+- Lead (post hoc, found while looking): today's four runs solve 3.3 pts less in the second half of their rounds than
+  the first (pooled SE 1.5, t -2.23); the swing baseline shows none (-0.2). Not pre-registered; to check against
+  durations, errors and disk use before believing it.
+
+
+## 2026-11-25: Traces of the high rounds -- what "aligns the stars" (`Outputs/HARD_TASK_TRAJECTORIES.md`)
+
+Scripts: `Outputs/_cross_run_alignment.py`, `_hard_task_solved_vs_failed.py`, `_decision_point.py`,
+`_same_cmd_outputs.py` (DB tool_calls/attempt_features; today's LoRA runs + swing baseline).
+- No shared cause: sampling is temperature 0.2 with no seed in agent requests (seed only in the startup smoke
+  check). Same (task, round) solved in both epoch 2 and epoch 4: 174/850 vs 178.5 by chance; same round number
+  across those runs r = -0.06; A/B paired cells solved in both arms 86 vs 86.0 expected.
+- High rounds = several hard tasks independently passing their own decision point at once. Three kinds:
+  (1) WHICH FILE GETS THE FIRST EDIT: rich_4077 file_proxy.py 64% solved (67 attempts) vs console.py 1% (152);
+      rich_2725 table.py 61% (76) vs box.py 18% (142); fastapi_14458 models.py 10% vs utils.py 3%.
+  (2) RIGHT FILE, WRONG FIX (fastapi_13537, fastapi_14616, rich_3518, rich_3882: first edit on gold ~100% in both
+      groups; failures end "edited, tests fail"; solved attempts have fewer failed edits/repeats, less thinking).
+  (3) SURVIVING OVERFLOW (fastapi_14873: 162 of 191 failures end in context overflow).
+- rich_4077 decision point: the task text is "proxy isatty". `grep -r "isatty" rich/` returns the SAME 496 chars in
+  every run and never lists file_proxy.py (the fix adds isatty there). Winners read file_proxy.py (32 first reads)
+  or reached it before editing (99%); losers read console.py first (147/152) and edited it.
+- Prior work (log L4974, L5138): the October 31B "anti-word-trap" rule shows task words point both ways
+  (rich_4077 name match is right; rich_4079/4076/3469 name matches are traps). A blanket "follow every task word"
+  rule would trade one for the others; not proposed.
+
+
+## 2026-11-25: Localization A/B (proposal 1) PRE-REGISTERED and launched
+
+- User decision: try proposal 1 (two-candidate localization) on Kaggle; if it returns nothing of value, move to
+  proposals 2 (isolated fix vote) and 3 (isolated repro gate).
+- Kernel `comfyops/e4b-localize-ab-r10` (builder `kaggle_pkg/_build_e4b_localize_ab.py`). control = repair-decisions
+  v1 + SEARCH RULE, asserted byte-identical to the passing arm of e4b-search-rule-ab-r10; rule = control + one
+  LOCALIZE RULE paragraph after the search rule (only fixer.md differs). Shipped repair_decisions_v1 adapter on both.
+  39 tasks x 10 rounds x 2 = 780 attempts; 12 slots per lane; workspaces on /tmp. No task-specific examples in the text.
+- Target set fixed before launch (`Outputs/localization_variable_tasks.json`, `Outputs/_localization_variable_tasks.py`):
+  17 cohort tasks whose first-edit-on-gold rate is 5-95% over recorded E4B attempts (fastapi_14372, fastapi_14077,
+  rich_3043, fastapi_5624, fastapi_15589, rich_4077, rich_3480, rich_2725, rich_3777, rich_3063, fastapi_9555,
+  fastapi_11194, fastapi_9425, rich_3067, rich_2943, fastapi_14458, fastapi_9753).
+- VALUE if: (a) treatment total >= control total; (b) on the 17 tasks EITHER paired solve gain > 0 with t >= 2 OR
+  first-edit-on-gold +10 pts or more with solve gain >= 0; (c) no task control solves >= 9/10 drops below 8/10;
+  (d) mean attempt time ratio <= 1.10. Otherwise -> proposals 2 and 3.
+## 2026-11-25: Rule + no-LoRA single arm RESULT (`Outputs/e4b-rule-nolora-r10/`)
+- 118/390 verified (11.80/round, sd 1.69); all 390 traces collected, 0 bad files. Mean per arm below is per 130
+  attempts (13 tasks x 10 rounds) or per 260 (26 tasks x 10).
+- 2x2 (script `Outputs/_nolora_vs_base.py`; no-rule no-LoRA cell = `kaggle_tool_lora_p5_repeat39` arm `base`,
+  11.81/round, run on /kaggle/working so its order-sensitive count is inflated by random file order):
+  | setup | 13 order-sensitive | 26 other |
+  |---|---|---|
+  | rule + no-LoRA (this run) | 21 | 97 |
+  | no rule, no LoRA (p5 base, expected per 10 rounds) | 21.2 | 96.9 |
+  | no rule + LoRA (A/B control, /tmp) | 13 | 101 |
+  | rule + LoRA (A/B rule arm, /tmp) | 26 | 104 |
+- Read: on /tmp order the rule lifts the order-sensitive tasks with or without the LoRA (13 -> 26 with LoRA; no-LoRA
+  21 vs a base cell that had lucky /kaggle/working orders). The LoRA is not the driver of total solves. The rule +
+  LoRA arm's +16 over control was partly luck on order-neutral tasks; realistic rule value ~ +0.6-0.8 tasks/round.
+- Drops (script `Outputs/_drop_check.py`): rich_3067 3/10 (first edit split highlighter.py 4 / style.py 4; ran
+  `grep -r <term> rich/style.py` 15 times; mean 19.7 tool calls vs 9.6 rule+LoRA and 7.1 no-rule+LoRA) and
+  fastapi_14077 7/10 (mean 28.8 calls vs 16.5 and 17.8). Without the LoRA the rule leads to more searching and a
+  worse first-file choice on these two tasks. Descriptive, n=10 each; not a pre-registered test.
+- Submission implication: keep the LoRA with the rule (the tested pairing).
+## 2026-11-25: max_output_tokens 5000 -> 4000/3500 headroom check (CPU; `Outputs/_max_output_headroom.py`) -- NOT WORTH A GPU TEST
+- Prior: L18632 (lever proposed, 31B turn sizes), L18653 (overflow does not lose finished patches); no E4B
+  measurement found ("completion_tokens", "headroom", "output tokens AND turn AND E4B").
+- E4B DB, 226,908 LLM calls: completion tokens median 164, p90 1,001, p99 3,571, max 5,000 (cap already binds).
+  Calls over 4,000: 0.72%; over 3,500: 1.06%. At ~18 calls per attempt, a 4,000 cap would cut at least one turn in
+  roughly 1 attempt in 8 (thinking budget is 4,096).
+- 1,405 E4B overflow attempts: prompt grows a median 1,147 tokens per step near the wall (p25 647, p75 1,680).
+  +1,000 tokens buys a median 0.87 extra steps (>= 2 steps for 15% of attempts); +1,500 buys 1.31 (>= 2 for 32%).
+  Overflow attempts are still climbing when they hit the wall; a higher wall delays the overflow by about one step.
+- Overflow attempts: 47% edited a gold file, 75% made a successful edit; their tasks' mean E4B solve rate 0.224.
+  Top: fastapi_14873 291, fastapi_14492 177, rich_2725 161, fastapi_11194 100, rich_4070 100.
+- Decision: do not run the 5000 vs 4000/3500 A/B. Only a lever that slows prompt growth per step (re-read
+  dedupe, L22361 lead 2) could change overflow. Fidelity gap still open: our Kaggle runners do not set the scorer's
+  EventsCompactionConfig (HARNESS_README 7.2; L16905), so our overflow rate may not match the scorer's.
+## 2026-11-25: CORRECTION -- "0 overflow attempts ever resolved" is a recording artifact (`Outputs/_overflow_submit_check.py`, `_overflow_hidden_solves.py`, `_overflow_hidden_solves2.py`)
+- Harness `verification.py` L697: `error=(junit_error or agent_error) if not resolved else None`. A resolved
+  attempt never carries the ContextWindowExceeded message, so selecting overflow attempts by error string can only
+  find failures. Traces do not record the error either (0 of 400 overflow traces, 0 of 4,363 resolved traces).
+- E4B traced attempts, by last trace step: resolved attempts normally end on the verifier (4,127; max prompt p50
+  12.6k, >=24k 3.5%). 236 resolved attempts end on a fixer/sibling step with no verifier step after it; their max
+  prompt p50 is 23.1k, p90 27.2k, >=24k 38.1%, close to error-tagged overflows (p50 24.5-27.1k). Most of these are
+  probably overflows whose fallback working-tree diff (agent_runner.py L1048-1078) passed. Some may be packs where
+  the fixer submits and no verifier runs (85 of 236 had submit_patch), so ~150-236 hidden overflow solves.
+  Estimated E4B overflow solve rate ~10-14%, not 0%.
+- Where E4B overflows happen: 655 of 1,405 error-tagged overflows (47%) end on the fixer's final "DONE: <file>"
+  message, so the next request overflowed, almost always the verifier's, which runs with full history
+  (`include_contents` default in the current pack). 750 end mid-step (fixer thinking/tool loop, max prompt p50 27.1k).
+  This partly corrects L22361 ("fixer overflows 738/786"), which counted by last author.
+- Consequences: gpu-usage rule 4 ("0 of 1,305 overflow attempts were ever resolved"; early stop outcome-neutral)
+  rests on this artifact and needs revising (user approval needed to edit steering). The Nov 7 verifier
+  `include_contents: none` test (L18288: overflow 10.9% -> 6.5%, score -0.55, t -1.12) is the existing test of
+  the handoff fix.
+## 2026-11-25: Stack run PRE-REGISTERED: rule + LoRA + verifier include_contents none (single arm, no A/B)
+- User decision: test it as a single arm (no A/B; enough reference measurements exist; save Kaggle spend) and
+  keep stacking changes on the current best.
+- Kernel `comfyops/e4b-stack-vnone-r10` (builder `kaggle_pkg/_build_e4b_stack_vnone.py`, check
+  `kaggle_pkg/_check_stack_vnone.py`). Policy = repair-decisions v1 + SEARCH RULE + fixer LoRA (fixer.md
+  bc683f908632, byte-identical to the A/B rule arm and the localize A/B control) + `include_contents: none` in
+  sub_agents/verifier.yaml. Only those two files differ from the frozen pack. 39 tasks x 10 rounds, 12 slots per
+  lane, /tmp. Prior test of the verifier line: L18288 (Nov 7 pack 2, overflow 10.9% -> 6.5%, -0.55/round n.s.).
+- Reference (DB, `Outputs/_overflow_by_arm.py`): A/B rule arm 130/390, overflow 36 (9.2%), handoff overflows
+  (last step fixer final) 15, mean 372 s; A/B control 114/390, 44 (11.3%), 21; rule no-LoRA 118/390, 46, 23.
+  The localize A/B control arm (same policy minus the verifier line) is added as a second reference when done.
+- Primary (mechanism): overflow count and handoff overflows vs the reference rule arm. Expect handoff overflows
+  near 0 and total overflow <= 25 of 390.
+- KEEP in the stack if overflow drops AND verified solves per round >= reference rule-arm mean minus 1.0
+  (>= 12.0/round, i.e. >= 120/390) AND no task the reference solves >= 9/10 drops below 7/10. Mean attempt time
+  reported. Solve-rate gain is not expected to be detectable (upper bound ~+0.4/round).
+- Version 1 of `comfyops/e4b-stack-vnone-r10` stopped at the route check before any task ran: runner mode
+  `cohort_repeat` assumed a base-model fixer ("Incorrect compiled base roles: fixer openai/repair_decisions_v1").
+  Added `cohort_lora=True` to the runner (expected fixer route, routing audit and phase label use the adapter);
+  default unchanged. Version 2 pushed with the same policy bundle and criteria; running.
+## 2026-11-25: Localization A/B (proposal 1) RESULT, solve-only part (`Outputs/e4b-localize-ab-r10/RESULTS_TABLE.md`, `Outputs/_localize_table_verdict.py`)
+- control (rule + LoRA) 115/390 (11.50/round, sd 1.27); localize 118/390 (11.80, sd 1.69). 780/780 recorded.
+- (a) total 118 >= 115: PASS. (b) 17 targets 37 -> 40 (+3), per-task t 0.39: solve path FAILS; the first-edit-on-
+  gold path (+10 pts with gain >= 0) needs the traces (download running). (c) no task >= 9/10 drops below 8: PASS.
+  (d) time ratio 1.006: PASS. Overflow 34 vs 40.
+- Moves are large both ways and cancel: fastapi_9425 4->8, fastapi_9753 4->8, fastapi_14492 5->9 vs rich_3894 7->2,
+  rich_2725 7->4, rich_2943 3->0. rich_4077 0 -> 0 (the rule does not fix the console.py trap).
+- Control replication: same policy as the search-rule A/B rule arm (130/390); now 115/390. Mean of the two
+  identical-policy arms 12.25/round. The 130 was a lucky draw; use 12.25 as the reference for the stacked run
+  (pre-registered bar 12.0 was set from 13.0; the bar stays 12.0 = reference minus 0.25, stricter reading noted).
+- FINAL (traces, 780/780, 0 bad; `Outputs/_localize_verdict.py`): VERDICT NO VALUE -> proposals 2 and 3.
+  (b) 17 targets solve +0.30/round (SE 0.47, t 0.63); first edit on gold 57.7% -> 52.4% (n 168 each), i.e. the
+  rule moved first edits AWAY from gold. Worst: rich_3067 100% -> 60%, rich_2725 90% -> 62%, fastapi_14372
+  30% -> 0%, fastapi_9555 30% -> 10%. Best: fastapi_9753 60% -> 90%, fastapi_15589 20% -> 40%.
+  The big solve losses (rich_3894 7->2, rich_2943 3->0) had first edit on gold 100% in both arms: right file,
+  wrong fix, not localization. fastapi_14492 5->9 also shows 0% first-edit-on-gold in both arms.
+## 2026-11-25: Stack run RESULT (rule + LoRA + verifier include_contents none; `Outputs/e4b-stack-vnone-r10/`, `Outputs/_stack_recount.py`) -- FAILS the solve bar
+- Summary bug: runner mode cohort_repeat counted solves with the base-fixer definition (adapter must NOT be seen),
+  so the kernel printed 0 verified. Fixed in `summarize_cohort(..., lora=)` and `results_table(..., adapter_arms=)`.
+  Recount with the adapter definition: routing violations 0, LoRA seen in 390/390, raw resolved 110 = verified 110.
+- Collector note: `_collect_pushed` defaults to --version 1; v1 (the crashed run) was fetched first and moved to
+  `Outputs/e4b-stack-vnone-r10-v1-failed`. v2 collected: 390 traces.
+- Verified 110/390 = 11.00/round (sd 2.67; rounds 9, 8, 15, 12, 14, 12, 7, 11, 9, 13). References with the same
+  policy minus the verifier line: 115/390 (localize control) and 130/390 (search-rule rule arm), mean 12.25.
+- Checks: overflow 24 (6.2%) vs 34 and 36: PASS. Solves >= 12.0/round: FAIL (11.00). Easy tasks (>= 9/10 in both
+  references) all 10/10: PASS. Mean attempt 347 s vs 388 s (localize control): 11% faster.
+- Read: -1.25/round vs the reference mean, about 1.3 SE (single arm vs two references); consistent with the Nov 7
+  test (-0.55, n.s.). Largest drops vs both references: fastapi_14463 2 (7, 5 in references), rich_2943 0 (3, -),
+  fastapi_9753 2 (4, 8). Overflow cut confirmed; no solve gain; possible small loss.
+- Decision per pre-registration: verifier line NOT added to the stack. E4B candidate stays repair-decisions v1 +
+  SEARCH RULE + LoRA.
+## 2026-11-25: TRACE ANALYSIS -- why the verifier line did not help, and where the E4B gap is (`Outputs/_vnone_trace_compare.py`, `_gate_gap.py`, `_patch_variants.py`, `_vote_sim.py`)
+Data: 1,170 traced attempts from three same-day runs with the same fixer policy: stack vnone (110), localize control
+(115), search-rule rule arm (130). Gate verdicts parsed from the submit-gate stdout in each trace.
+- What the verifier line did: handoff overflows (fixer "DONE", verifier request overflows) 14 (control) / 12
+  (rule130) -> 0. Verifier max prompt median 10.5k -> 1.6k. Nothing else moved: last-gate ACCEPTED 306 vs 306 vs 302;
+  same gate-sequence mix; first edit on gold 73.4% vs 74.0% vs 70.8%; fixer overflows 24 vs 20 vs 24.
+  The 14 handoff attempts were deep retries (fixer attempts: 3x6, 5x2, 2x4, 1x2), 7 had a fallback patch on gold.
+  Ceiling of the lever ~1-2 solves per 390 (+0.1-0.2/round): too small to see.
+- The -5 vs control is noise: two identical-policy runs (rule130 vs control) differ by +15; per-task Fisher tests find
+  0 tasks different between vnone and control. fastapi_14463 (2 vs 7 vs 10): 30 patches, 9 variants; the gold-equal
+  `copy.deepcopy` variant appears 19x and solves 19/19; vnone drew wrong variants (jsonable_encoder 3x, others), all
+  accepted BLIND ("no existing test file covers fastapi/openapi/utils.py"); one vnone patch had the gold fix but
+  replaced `import http.client` instead of adding `import copy`.
+- THE GAP: 583/1,170 attempts (50%) end with a gate-ACCEPTED patch that fails the hidden tests; 61% of those touch
+  the gold file (right file, wrong fix). Accept kinds: BLIND accept (no matching test file) 273, solve 30.8%, 189 wrong;
+  TESTS-PASS accept 641, solve 38.5%, 394 wrong. Final reject 203 (11.3% solve); no gate (overflow) 53 (1.9%).
+  Blind-accept wrong patches concentrate on fastapi_14419 28, 14372 25, 5624 25, 14458 23, 14851 21, 15589 16,
+  rich_3043 13, 14463 11, 9753 11, rich_3105 11. Gate test selection (check.py L117-128) = test file named after the
+  module or a test importing the module directly; fastapi tests import `fastapi`, so fastapi internals are blind.
+- Offline vote simulation (30 real attempts per task, 10,000 draws): single 11.83/round; agreement of 3 12.31;
+  V_vote-like sequential 12.18 at 2.44 attempts/task (matches measured V_vote +0.50, L19010); restart until accepted
+  (max 3 whole attempts) 12.88 at 1.34 attempts -- overstated, because it treats retries as independent: measured
+  acceptance falls 40% -> 27% from the 2nd to 3rd fixer try, and HR4 (a 4th LoopAgent try) measured 0.00 (L19013).
+  The correct patch is the modal accepted variant on fastapi_14463 19x, rich_3067 19x, rich_2725 14x, fastapi_14077
+  11x, fastapi_9555 9x; a WRONG variant is modal on fastapi_9425 8x, fastapi_13537 6x, fastapi_14851 4x.
+- Not found in the log: widening the gate's test selection for blind accepts ("full test suite", "wider test",
+  "test selection", "no existing test file"). Next (CPU): replay the 189 blind-accepted wrong patches and the gold
+  patches against a wider existing-test selection and measure how many wrong ones it rejects and whether gold passes.
+## 2026-11-25: 31B SEARCH RULE A/B on flaky tasks PRE-REGISTERED and pushed (`comfyops/ca5-31b-bc-rule-flaky`)
+- User: run the rule on the 31B's flaky solves; baseline = `gemma-submit-ca5-bc-time10-cmd60` v1 (B+C: ca5 0.20
+  bytes + eval_config 28 calls / 10 min / 120 turns / timeout 60 s, sha1 9992f8abe543; board 0.15, 0.17, 0.13).
+  Last testing round until Friday.
+- Builder `kaggle_pkg/_build_31b_presubmit_ab.py` TASKSET=rule (forks push_129_off31, the ca5 kernel; one TP4 31B
+  server on 4x L4; both arms run the same chunk concurrently, 3 loops per arm = 6 in flight; workspaces via
+  tempfile = /tmp, same order as the scorer). A_bc = B+C; B_bc_rule = B+C + SEARCH RULE paragraph after workflow
+  step 1 of system.md (same text and anchor as the E4B arm; ca5 system sha1 b08b32a2438d asserted). Only system.md
+  differs. 12 tasks x up to 8 rounds x 2 arms (<= 192 attempts), chunk 6, 7.5 h eval budget (stops on chunk deadline).
+- Tasks (`Outputs/_31b_flaky_pick.py`: 31B solve rate 15-85%, >= 4 attempts): order-sensitive per the FS probe
+  fastapi_11194, rich_3063, fastapi_15589, rich_3777, fastapi_14419, rich_4079, fastapi_5624; timeout-bound /
+  order-neutral rich_3480, fastapi_14616, rich_3521, fastapi_14851, rich_3278.
+- Power: ~96 pairs; t >= 2 needs roughly +1 solve per 12-task round (~+9 pts). Smaller effects are not resolvable.
+- Reads: paired solves B - A (total, per round, order-sensitive 7 vs other 5); session timeouts (10-min cap); mean
+  duration; overflow; first file edited / gold-file search visibility from traces.
+- ADD the rule to the 31B submission if B - A >= 0 in total AND >= 0 on the 7 order-sensitive tasks AND mean
+  duration ratio <= 1.10 AND session timeouts not up by more than 2. Strong evidence if t >= 2. Otherwise keep B+C.
+- Pushed. The first push printed nothing (output suppressed) but created version 1; the retry created version 2
+  (RUNNING). Version 1 may also be running on its own 4x L4 session: cancel it in the Kaggle UI. Collect with
+  `python -m kaggle_pkg._collect_pushed comfyops/ca5-31b-bc-rule-flaky <dir> --version 2`.
+## 2026-11-26: E4B submission candidate BUILT and scheduled (user: in 5 h, if the scoring submission has cleared, submit)
+- Kernel `comfyops/gemma-submit-e4b-repair-decisions-v1-rule` v1 (builder `kaggle_pkg/_build_submit_e4b_rule.py`):
+  the scored repair-decisions v1 packager with only sub_agents/prompts/fixer.md changed (d40f144525bf ->
+  bc683f908632 = the tested rule + LoRA arm). Output submission.zip verified (`kaggle_pkg/_verify_submit_zip.py`):
+  all 9 policy files match the registration, adapter 9f6b42913234 matches.
+- At build time submission 58893418 (old E4B pack, 2026-11-25 14:43 UTC) was PENDING.
+- Scheduler `kaggle_pkg/_submit_when_clear.py` (PID 39608, log `Outputs/_submit_when_clear.log`): first check 13:44
+  UTC; then every 10 min until 2026-11-27 01:44 UTC. Submits only if no submission is PENDING and none exists for the
+  current UTC day; stops if this kernel has already landed. Needs this machine awake.
+## 2026-11-26: 31B SEARCH RULE A/B RESULT (`comfyops/ca5-31b-bc-rule-flaky` v2; `Outputs/_31b_rule_read.py`, `_31b_rule_budget.py`) -- FAIL, B+C stays
+- 12 flaky tasks x 8 rounds, 96 pairs: A_bc (B+C) 53, B_bc_rule 46 (B-A -7); per-round diffs -1, +1, -1, -1, -2, +1,
+  -3, -1 (mean -0.88 per 12-task round, t -1.82). Order-sensitive 7: 29 vs 25; other 5: 24 vs 21. Pre-registered
+  rule (B >= A in total and on the order-sensitive 7) FAILS. Session timeouts 20 vs 21; mean 447 s vs 454 s.
+- Per task (A vs B of 8): fastapi_15589 6 vs 1, fastapi_5624 8 vs 5, rich_3278 5 vs 2 (losses); rich_3777 2 vs 5,
+  rich_4079 3 vs 4, rich_3480 7 vs 8 (gains); others within 1.
+- Mechanism (192 traces): the 31B adopts the rule (grep -l in 64/96 attempts; 0/96 in A), unlike E4B, which mostly
+  narrowed searches instead. Without the rule the 31B already scopes its greps (`grep -r "scopes" fastapi | grep -v
+  test | head -n 20`, directory-limited greps), so the 5,000-char cut rarely hid the gold file. A file-name list drops
+  the matching lines, so the 31B reads more to find the code: calls before the first edit median 18 -> 20, attempts
+  at the 28-call cap 28 -> 34, no edit 13 -> 15; solve rate under the cap 62% -> 50%. fastapi_5624 B: grep -l
+  'scopes' then sed spans across utils.py/routing.py to 29 calls; A: content grep lands on utils.py, edit by call 7.
+- Decision: the search rule stays E4B-only (80-call budget; E4B searches flood the 5,000-char window). The 31B
+  final stays B+C / ca5.
+### 31B rule A/B -- deep trace read (`Outputs/_31b_rule_deep.py`, `_31b_patch_variants.py`, `_31b_patch_size.py`, `_31b_first_search.py`, `_31b_search_style.py`)
+- The rule worked mechanically on the 31B: searches cut at 5,000 chars 9 -> 5 attempts; FIRST search cut 8 -> 0;
+  gold file named in the first search output 37/94 -> 62/95; attempts that never touched the gold file 3 -> 0.
+- But the losses are fixes, not localization: outcome classes A vs B: solved 53/46, gold file wrong fix 16/23,
+  timeout 16/17, no patch 5/6, wrong file 2/0, overflow 4/4. First edit on gold 77/82 vs 76/79 (both ~95%).
+- The cause is one search style. Task-adjusted (each B attempt vs A's solve rate on the same task), by B's first
+  grep: repo-wide file list (`grep -rlI '<term>' . | sort`) n 32, 14 solved vs 21.1 expected (-7.1); scoped file
+  list n 21, -1.8; scoped content grep n 33, -1.4; repo-wide content n 6, +2.5. The whole -7 sits in the repo-wide
+  file-list first search.
+- Why: without the rule the 31B's first search is a CONTENT grep scoped to the package (`grep -r "scopes" fastapi |
+  grep -v test | head -n 20`; 94 of 96 attempts). Its output shows the code lines, which point at the edit site
+  (fastapi_5624: `use_security_scopes = security_scopes or []` -> edited directly, 8/8). The rule's literal example
+  searches `.` and returns file names only: 28 files for 'scopes', most in docs_src/ and tests/, no code lines.
+  The model then opens files and picks an edit site itself: fastapi_5624 r1/r2 never edited; fastapi_15589 B rewrote
+  the alias logic in 2 hunks (6 wrong) where A added one `processed_keys.add(...)` line next to the gold spot (6/8).
+  Patches grow: median changed lines 4 -> 6, hunks 1.38 -> 1.62 (failed gold-file patches 1.38 -> 1.91).
+- E4B differs: its rule arm used `-l` in 4% of searches and mostly narrowed with --include/--exclude-dir; its
+  unscoped content greps flood the window (85.6% -> 98.8% gold-in-window in the CPU probe). The 31B already scopes.
+- Consequence: no 31B variant of the rule is indicated. Scoped variants were not better than control here either
+  (-1.8, -1.4), and the 31B's searches were rarely cut (9 attempts in 96).
+## 2026-11-26: 31B "HARNESS FACTS" prompt A/B PRE-REGISTERED and pushed (`comfyops/ca5-31b-bc-facts`)
+- User: redesign the 31B prompt around fact + narrow-action rules (like the revised search note) and test it.
+- Evidence from the B+C traces (ca5-31b-bc-rule-flaky A arm, 96 attempts; `Outputs/_31b_fail_points.py`,
+  `_31b_time_split.py`, `_31b_timeout_detail.py`): outcomes solved 53, gold-file wrong fix 16, timeout 16, no patch 5,
+  overflow 4, wrong file 2. read_file returned a truncated (150-line) result 177 times in 81 attempts, 146 followed
+  by a second read/sed/grep -n (~1.5 calls/attempt). Time is model time (tool time ~2 s/attempt); timeouts emit 11.3k
+  completion tokens vs 7.9k (solved), per-turn p90 2,121 vs 866 tokens; 9/16 timeouts never edited; only 5/16
+  called get_status. Searches cut at 5,000 chars: 9 attempts (7 solved). Prior: L1353 (model: "I keep getting the
+  first 150 lines... the tool is broken" -> origin of ca5's "read_file line-ranges are unreliable"); L9001 (avoidable
+  reads ~14% of calls, no within-task outcome association); L18432 (31B timeouts = model time, not thinking cap).
+  Time-based commit trigger: not found in the log.
+- Arms (builder `kaggle_pkg/_build_31b_presubmit_ab.py` TASKSET=facts; `kaggle_pkg/_show_31b_arm_prompt.py`):
+  A_bc = B+C (ca5 system b08b32a2438d, eval 9992f8abe543), identical to last run's control. B_bc_facts = B+C with
+  system.md 290cdb98028c: a "HOW THIS ENVIRONMENT BEHAVES" block before "## Workflow (tight)" with FACT 1 (5,000-char
+  cut: if long, narrow the SAME search; no file-list, no `.`), FACT 2 (read_file <= 150 lines / 10k chars;
+  grep -n then read 60-120 lines around the hit), FACT 3 (no time warning; long turns spend the clock; get_status
+  time_seconds_remaining < 240 and no edit -> edit now, < 90 -> submit; few sentences per turn), and step 1's
+  "or `read_file` for a whole file" -> "then read a span around the hit (see FACT 2)". Only system.md differs.
+- Tasks: the same 12 flaky + 6 guards the 31B always solved (fastapi_14492, rich_2725, fastapi_9753, rich_3043,
+  fastapi_14077, rich_4077); 6 rounds x 18 x 2 = 216 attempts, chunk 6, 3 loops/arm, 7.5 h budget. Same
+  one-process-per-arm concurrency as last run (the synchronous run_command freeze, L18611, applies to both arms).
+- Mechanism reads (must move for B to count as working): truncated whole-file reads per attempt (expect < 0.5 vs
+  ~1.8), timeouts with no edit (expect fewer than A), calls before first edit, get_status time checks.
+- SHIP to the 31B submission if: B - A >= 0 on the 12 flaky AND guards lose <= 1 solve in total AND mean duration
+  ratio <= 1.10 AND at least one of the FACT 2 / FACT 3 mechanism reads moves in the expected direction. Otherwise B+C.
+- Pushed once (version 1, RUNNING; push output was suppressed again, no retry, so no duplicate version). Collect with `python -m kaggle_pkg._collect_pushed comfyops/ca5-31b-bc-facts <dir> --version 1` or `kaggle kernels output`.
+## 2026-11-26: 31B 40-CALL SMOKE TEST pushed (`comfyops/ca5-31b-facts-calls40`; user: <= 3 rounds, 12 Kaggle hours left, smoke test)
+- Prior: line 25 / L4562 (40/12 and 50/20 caps null; 50/20 timed out on the scorer), L23340 (six-arm A/B: 40 calls no
+  extra solves, most overflow). Today's B+C traces: time binds before calls (solved ~22 calls in 409 s; timeouts end
+  at 17.5 calls); 28/96 attempts hit the 28-call cap (11 solved).
+- Arms (TASKSET=calls40): A_facts28 = B+C + facts prompt (290cdb98028c); B_facts40 = same + max_tool_calls 40 and the
+  prompt's numbers rescaled (header ~40 calls; COMMIT-BY-REMAINING 14/7/3 -> 20/10/4; example 19 -> 27 calls left;
+  system 82cea3f349af). 10-min cap and 60 s command timeout unchanged. 12 flaky tasks x 3 rounds x 2 = 72 attempts.
+- Smoke-test read only (not powered): solves, session timeouts, overflow, mean duration, calls used, attempts at
+  the call cap. Runs alongside `ca5-31b-bc-facts` on the same quota.
+## 2026-11-26: 31B facts and 40-call runs STOPPED after round 1 (4x L4 quota is billed 4x wall time) -- mechanism read (`Outputs/_31b_facts_mech.py`)
+- Billing: the user confirmed Kaggle charges 4x for the 4x L4 shape; earlier wall-time estimates were 1x. Cancelled
+  kernels DID keep their outputs (results/, traces, presubmit_ab.json), correcting my claim that a cancel saves nothing.
+- Data: facts run round 1 (18 x 2 = 36 attempts); calls40 run round 1 (12 x 2 = 24). Reference: B+C traces of
+  ca5-31b-bc-rule-flaky (96, flaky 12).
+- Solves vs expectation from B+C per-task rates: FACTS (facts prompt at 28 calls, 24 flaky attempts pooled from both
+  runs) 13 vs 13.2 expected; FACTS40 7/12 vs 6.6. The facts run's round-1 "7 vs 4" was its control drawing low (4 vs
+  ~6.6 expected). No solve signal at this size.
+- FACT 2 (read_file cap) moved a little: truncated read_file results per attempt 1.84 -> 1.38; whole-file reads
+  1.66 -> 1.12. FACT 1 behaved as intended: 0 file-list (-l) searches on flaky tasks, cut searches per attempt
+  unchanged (0.24 vs 0.21). FACT 3 (time trigger) not adopted: get_status per attempt 0.62 -> 0.71; timeouts with
+  no edit 9/96 -> 4/24; 8/30 FACTS attempts saw < 240 s left (BC 35/96).
+- Guards (6 always-solved): 6/6 in both arms, but slower with facts: calls 17.5 -> 22.7, completion tokens 5,958 ->
+  7,830, mean 278 s -> 336 s (n 6 each; a scorer-runtime warning if real).
+- FACTS40: 0 timeouts in 12 (B+C rate 16/96 would give ~2), first edit median 14 (vs 18-20), 1 cap hit, mean 427 s.
+  The only signal worth a follow-up; n = 12.
+- Conclusion: no evidence the facts rules change 31B solves; FACT 3 is ignored; possible slowdown on easy tasks.
+  Not shipped. 31B final stays B+C / ca5.
+## 2026-11-26: E4B GATE v2 offline replay PRE-REGISTERED and pushed (CPU kernel `comfyops/e4b-gate-v2-replay`, no GPU quota)
+- User condition: only on the current v1 rule version. Pinned (`Outputs/_pin_rule_v1.py`): submission zip ==
+  registration (check.py fe272eab6e6f, fixer.md bc683f908632); exact-match runs = search-rule A/B arm `rule`
+  (G_startup_lora) and localize A/B arm `control` (C_control). Stack vnone excluded (verifier.yaml differs).
+- Replay set (`Outputs/gate_v2/_collect_replay_set.py`): 748 attempts with a patch -> 570 distinct patches over 39
+  tasks (454 last-gate accepted, 146 accepted with no test run); no distinct patch has mixed hidden-test labels.
+- Gates (`Outputs/gate_v2/_make_check_v2.py`): v1 = submitted check.py. v2 inserts identifier-matched tests: names
+  of functions/classes the diff touches (hunk headers, def/class on changed lines, generic names dropped, max 6),
+  `grep -rlw` in tests/ ranked by names matched, top 3; same base-vs-patched comparison. v2a (cfd515a702af): only
+  when v1 finds no test file. v2b (966f485855b8): always added to v1's picks (max 4 files).
+- Driver `Outputs/gate_v2/gate_replay.py`: per task, the harness's own sandbox setup sequence (agent_runner.py
+  L554-585) in /tmp; per candidate: reset to baseline, git apply, gate run as `python3 <file>` in the workspace
+  with fresh gate state. v2b on all candidates + gold; v2a on gold + v1-blind candidates; v1 on gold + v1-blind +
+  every 6th other (fidelity check against the recorded verdict).
+- GO (to an E4B GPU A/B) if, for the chosen variant: rejects >= 30% of the wrong patches v1 accepted blind
+  (distinct patches weighted by attempt count) AND gold accepted on >= 38 of 39 tasks AND correct (solved) patches
+  rejected <= 5% (weighted) AND median gate time on blind cases <= +60 s. v1 fidelity: replayed v1 verdict must
+  match the recorded verdict on >= 90% of checked candidates, else the replay is not trusted.
+## 2026-11-26: E4B GATE v2 replay RESULT (`Outputs/gate_v2/replay_out/`, `_score_replay.py`, `_why.py`, `_cannot_compare.py`) -- v2 FAILS; v1 bug found
+- 1,065 gate runs, 0 errors, 0 apply failures, ~21 min CPU. v1 fidelity: replayed v1 verdict class matches a recorded
+  verdict on 226/232 checked candidates (97%) -> the replay is trusted.
+- v2a and v2b reject 4 of 121 (3%) attempt-weighted wrong patches that v1 accepted blind (bar 30%): FAIL. The
+  identifier picker still finds no test for 156 of 181 blind cases: fastapi tests exercise the public API
+  (`from fastapi import FastAPI`) and never name internals like `request_params_to_args`; rich's `_export_format.py`,
+  `_cell_widths` have no tests that name the changed functions. v2b also rejects 18/245 (7.3%) correct patches and
+  only 2/258 wrong tests-pass accepts. Identifier-matched test selection is closed.
+- NEW: v1 rejects the GOLD patch on 5/39 tasks. fastapi_14492 and rich_4070: the gold fix breaks an existing test
+  the hidden test patch updates (unavoidable). fastapi_14077, fastapi_14372, fastapi_14873: "cannot compare tests
+  because pytest did not complete on the original code (exit 2)" -- the picked test file does not run in the
+  sandbox even on the unmodified repo, so v1 rejects every patch to that module.
+- In the 780 recorded v1-rule attempts: 34 attempts (51 events) hit that reject; 6 solved, 12 overflowed.
+  fastapi_14873: 13/20 attempts hit it (3 solved, 8 overflowed; task 6/20 solved, 10 overflows); fastapi_14372 6/20;
+  rich_4070 6/20; 8 other tasks once or twice. Candidate fix (gate v1.1): when the ORIGINAL code's pytest does not
+  complete, drop the test files that fail to collect on the original code and compare the rest; if none remain,
+  ACCEPTED as no comparable test. Not yet replayed.
+## 2026-11-26: Gate v1.1 -- CPU sanity PASS, GPU A/B PRE-REGISTERED and pushed (`comfyops/e4b-gate11-ab-r10`)
+- Gate v1.1 (`Outputs/gate_v2/_make_check_v11.py`, check.py 5530ecde820f): the submitted v1 check.py with one change:
+  when pytest does not complete on the ORIGINAL code, keep only picked test files that run on the original code
+  (each alone); none left -> ACCEPTED (no comparable test). Every other branch unchanged.
+- CPU sanity replay (`comfyops/e4b-gate-v11-sanity`, `Outputs/gate_v2/_score_v11.py`; 8 tasks, gold + every distinct
+  recorded patch, v1 and v11; 218 gate runs, 0 errors): gold now ACCEPTED on fastapi_14077, fastapi_14372,
+  fastapi_14873 (v1 rejected all three); fastapi_14492 and rich_4070 still rejected (unavoidable). Attempt-weighted:
+  correct patches v1 rejected and v11 accepts: fastapi_14873 x6, fastapi_14372 x1; wrong patches newly accepted 2;
+  correct patches newly rejected 0. Gate time 3.9 s -> 4.7 s mean.
+- GPU A/B (builder `kaggle_pkg/_build_e4b_gate11_ab.py`, mode prompt_compare): control = submitted v1 rule pack
+  (registration hashes asserted); rule = same with check.py v1.1 only. Tasks (8): fastapi_14873, fastapi_14372,
+  fastapi_14077, rich_4070, rich_3454, fastapi_9555, fastapi_14616, rich_2943 (cannot-compare hits or gold reject).
+  10 rounds x 8 x 2 = 160 attempts, 12 slots per lane, /tmp. Quota: user reports 8 h 44 m (= ~2.2 wall-h at 4x);
+  expected ~75 min wall (~5 quota h).
+- Reads: (1) mechanism: 'cannot compare' rejects in the rule arm ~0 (control expected ~17 events/160); (2) solves
+  on the 3 tasks where gold was rejected (fastapi_14873, 14372, 14077): rule - control; (3) fastapi_14873 overflow;
+  (4) total solves; (5) mean attempt time ratio.
+- SHIP gate v1.1 into the E4B submission pack if: (1) holds AND (2) >= 0 AND total rule - control >= 0 AND no task
+  drops by more than 2 solves AND time ratio <= 1.10. "Proof" caveat: ~30 pairs on the 3 key tasks detects only a
+  large effect; the CPU replay is the mechanism evidence, the GPU run checks for harm and direction.
+## 2026-11-28: Gate v1.1 GPU A/B RESULT (`comfyops/e4b-gate11-ab-r10`; `Outputs/e4b-gate11-ab-r10/`, `Outputs/_gate11_inspect.py`, `_gate11_rounds.py`) -- PASSES the ship rule; gain mostly not attributable
+- 8 tasks x 10 rounds x 2, 160 traces. control (submitted v1 rule pack) 27/80, rule (v1.1 gate) 35/80; per-round
+  diffs 2, 0, 2, 1, 1, 0, -1, 2, 0, 1 (mean +0.8 per 8-task round, t 2.45). Overflow 21 vs 17; mean 448 s vs 425 s.
+- Mechanism confirmed: 'cannot compare' rejects 14 (control: fastapi_14873 10, fastapi_9555 2, fastapi_14077 1,
+  fastapi_14372 1) -> 0 (rule). The v1.1 branch ("tests do not run on the original code") fired 4 times.
+  fastapi_14873: control rejected 10 times as cannot-compare; rule accepted 3 after real tests; mean 929 s -> 721 s.
+- But the targeted tasks did not move: fastapi_14873 4 vs 4 (overflow 6 vs 6), fastapi_14077 9 vs 9, fastapi_14372
+  0 vs 0. The +8 comes from fastapi_9555 2 -> 7 and fastapi_14616 0 -> 3. 14616: every attempt in both arms ended on a
+  tests-pass accept, no gate difference (noise). 9555: rule solves were blind accepts (no v1.1 branch); the 2 v1.1
+  accepts on 9555 did not solve; control's 9555 (2/10) was outside the DB rate's CI (53%, n 693) and had 2
+  cannot-compare rejects among 8 failures. Attributable to v1.1 by mechanism: about 0-2 of the +8.
+- Pre-registered ship rule: (1) cannot-compare ~0: yes (14 -> 0); (2) key 3 tasks 13 vs 13 (>= 0): yes; total +8 >= 0:
+  yes; no task drops > 2: yes; time ratio 0.95 <= 1.10: yes -> SHIP gate v1.1 in the E4B pack. Report the effect as
+  "removes a gate bug that rejected correct patches (CPU replay: gold now accepted on 3 tasks, 7 correct recorded
+  patches no longer rejected); no measurable solve change on the targeted tasks at n=10", not as +0.8/round.
+- E4B rule pack submission 58962790 (2026-11-26 19:20 UTC) still PENDING at 2026-11-28 00:31 UTC.
+## 2026-11-28: v1.1 LoRA A/B (20 rounds) PRE-REGISTERED and pushed (`comfyops/e4b-v11-lora-ab-r10-a`, `-b`)
+- User: 60 quota hours after the reset; run 20 rounds, one arm v1.1 rules + LoRA, one without the LoRA.
+- Arms (builder `kaggle_pkg/_build_e4b_v11_lora_ab.py`, check `kaggle_pkg/_check_v11_lora_pkg.py`): rule =
+  repair-decisions v1 + SEARCH RULE (fixer.md bc683f908632) + gate v1.1 (check.py 5530ecde820f) + fixer LoRA
+  repair_decisions_v1 (asserted = submitted pack + v1.1). control = identical without the `adapter:` line in
+  sub_agents/fixer.yaml (fixer on the base model; adapter still served). Only fixer.yaml differs.
+- Runner: new `control_no_lora` option for prompt_compare (`kaggle_pkg/_patch_control_no_lora.py`): the control arm's
+  route check, routing audit, verified-solve definition (base), summary and results table expect the base fixer.
+- All 39 Seed39 tasks; two identical kernels x 10 rounds in parallel (b's rounds relabelled 11-20 when merged);
+  780 attempts per kernel, 1,560 total; 12 slots per lane; /tmp. ~1.8 h wall each, ~15 quota hours total.
+- Prior: rule + LoRA 245/780 pooled (12.25/round) vs rule no-LoRA 118/390 (11.80) on Seed39 (different sessions,
+  unpaired); multiflaw/LoRA lines found no measurable LoRA effect.
+- Reads: paired per-round diff rule - control (20 rounds; detects ~+0.7/round at t >= 2), per-task diffs, overflow,
+  mean attempt time, first edit on gold, calls per attempt.
+- Decision: keep the LoRA in the v1.1 submission unless control (no LoRA) beats rule by >= 0.5/round, or the LoRA
+  arm is > 10% slower with no solve gain. Otherwise drop it.
+## 2026-11-28: Intel DB rebuilt (50,958 attempt rows, 22,289 unique; FAILED CHECKS 0)
+- New attempt sets: ca5-31b-bc-rule-flaky (96+96), ca5-31b-bc-facts (18+18, stopped after round 1),
+  ca5-31b-facts-calls40 (14+13: round 1 plus partial round-2 traces), e4b-gate11-ab-r10 (80+80); all with traces.
+- The CPU gate replays (e4b-gate-v2-replay, e4b-gate-v11-sanity) are gate runs on recorded patches, not agent
+  attempts: indexed as documents under Outputs/gate_v2/ (results, scripts, logs), not as attempt rows.
+## 2026-11-28: E4B rule pack submission 58962790 = NOTEBOOK TIMEOUT; 15-minute packs built (not submitted)
+- Board: "Gemma submit E4B repair decisions v1 rule - Version 1" -> Notebook Timeout (no score). The scored v1 pack
+  without the rule completed four times (0.08, 0.05, 0.03, 0.06).
+- Our data does not show the rule making attempts longer (`Outputs/_rule_runtime.py`, paired search-rule A/B, 390 per
+  arm): mean 393 s -> 372 s; > 15 min 33 -> 21; unsolved tasks 509 s -> 479 s. Read: the pack was close to the
+  scorer's 12 h sequential limit already (pre-LoRA retry pack ~10.7 h task time on 129, L18425; LoRA decode +15-29%,
+  L18590), and this draw (hidden tasks / variance) went over. Not proven which.
+- No global runtime control exists for a submission: harness budgets (EvaluationBudget: time_minutes, tool_calls,
+  turns, cost_usd, total_tokens; HarnessLimits) are all per task; the scorer runs tasks in per-task Docker
+  containers, so a skill cannot keep a cross-task clock. A 9 h/11 h 15 m kill switch is not buildable; the per-task
+  cap is the only lever.
+- Cost of lower caps (`Outputs/_time_cap_cost.py`, 2,110 attempts of this pack family, solved p50 181 s, p90 427 s,
+  p99 1,034 s): 15 min loses 12 solves (1.8%) and saves 2.7% of time on the 39; 12 min 3.8% / 6.6%; 20 min 0.3% / 0.5%
+  (upper bounds: our 12-per-lane runs are slower than the sequential scorer).
+- Built and verified (`kaggle_pkg/_build_submit_e4b_v11.py`, `_verify_submit_zip.py`: ALL MATCH):
+  `comfyops/gemma-submit-e4b-v11-t15-lora` = rule pack + gate v1.1 + max_time_minutes 15 + LoRA;
+  `comfyops/gemma-submit-e4b-v11-t15-nolora` = same without the adapter line and without adapter files.
+  The running v1.1 LoRA A/B picks between them. Not submitted.
+## 2026-11-28: Longest tasks across full-129 runs + runtime scaling (`Outputs/_longest_tasks_129.py`, `_runtime_scale_129.py`, `_cap_129.py`)
+- Full-129 runs in the DB are all older E4B packs (e4b_pack1_val, e4b_pack2_val, e4b_variance3; 2,463 attempts) plus
+  one p5 pass; no full-129 run of the LoRA / rule packs exists.
+- Old packs: sum of per-task mean durations 7.7 h (concurrent runs); 99 never-solved tasks = 78% of the time; half of
+  the time in the 44 longest tasks; no task averages > 15 min. Longest means: fastapi_13713 561 s, rich_3480 521,
+  fastapi_13786 510, rich_4006 502, fastapi_15800 492, rich_3043 442, rich_3772 438, fastapi_14873 431,
+  fastapi_14186 398, rich_4070 387 (32/48 overflow).
+- On the 39 shared tasks the current packs take longer than the old ones: rule pack 4.03 h vs 2.60 h (x1.55); the
+  scored no-rule pack 4.26 h (x1.64) -- the rule is not the slowdown. Scaled full-129 estimate for the rule pack:
+  12.0 h of concurrent-run time (absolute hours do not transfer to the sequential scorer; consistent with a pack at
+  the edge: no-rule pack completed 4 times, rule pack timed out once).
+- Caps on the old full-129 data: > 15 min only 4/2,463 attempts (0.1% of time), > 12 min 24 (0.5%), > 10 min 83 (1.5%,
+  5 solves lost of 548). On the current pack's 39 tasks a 15-min cap saves 2.7%. So a 15-min cap alone buys little
+  margin; the current packs are slower per attempt across the board.
+## 2026-11-28: SUBMITTED E4B v1.1 15-minute pack (ref 59029450, 01:58 UTC, PENDING)
+- Kernel comfyops/gemma-submit-e4b-v11-t15-lora v1: submitted rule pack + gate v1.1 (5530ecde820f) + max_time_minutes 15 (eval_config 5c9b8b5e643b) + LoRA repair_decisions_v1 (9f6b42913234). Zip verified ALL MATCH.
+- User decision ("submit the 15 minute cap"); LoRA variant chosen as the tested pairing; the no-LoRA variant is built and unsubmitted pending the v1.1 LoRA A/B.
+- Previous: 58962790 (rule pack, 30 min) = Notebook Timeout.
+## 2026-11-28: v1.1 LoRA A/B RESULT, 20 rounds (`comfyops/e4b-v11-lora-ab-r10-a` + `-b`; `Outputs/_v11_lora_ab.py`) -- LoRA = no solve effect
+- 1,560 attempts, all traced; routing clean (LoRA observed 780/780 in rule, 0/780 in control; 0 violations).
+- Verified solves: no-LoRA 238/780 (11.90/round), LoRA 240/780 (12.00/round); paired per-round diff +0.10 (sd 2.63,
+  t 0.17); kernel a -0.60, kernel b +0.80 (the two halves disagree -> noise).
+- Cost of the LoRA: mean attempt 373 s -> 389 s (x1.044), p90 703 -> 790 s (+12%), attempt-hours 80.8 -> 84.3,
+  overflow 73 -> 79. Completion tokens/attempt 6,999 -> 7,260; calls 14.4 -> 14.6.
+- Mechanism: first edit on the gold file 70.4% -> 74.9% with the LoRA (+4.5 pts) without converting to solves.
+- Per task (of 20): rich_3518 10 vs 2 (-8, both kernels: 6 vs 1, 4 vs 1), fastapi_14077 19 vs 16; fastapi_14463
+  10 vs 14, fastapi_9425 6 vs 10, rich_3067 11 vs 14.
+- Pre-registered decision: KEEP (no-LoRA did not beat LoRA by >= 0.5/round; LoRA not > 10% slower). Note outside the
+  rule: in our runs vLLM served the adapter for BOTH arms; a no-LoRA submission ships no adapter, so the scorer would
+  also skip LoRA-enabled serving (not measured here). Given the 30-min rule pack's timeout and equal solves, the
+  no-LoRA pack is the lower-runtime choice if 59029450 (LoRA, 15 min) times out.
+## 2026-11-28: Intel DB now APPENDS by default (`kb/attemptdb/append.py`; `python kb/attemptdb/build.py` = append, `--full` = rebuild)
+- User: append instead of a full rebuild each time. Units = experiment folders under Outputs/ (tag subfolders for
+  drive_ab_runs / ab_logs), with a signature (file count, bytes, latest mtime) in table `exp_dirs`. New/changed units:
+  old rows deleted from every attempt-scoped table, the unit built alone into a temp DB with the normal stage code
+  (ATTEMPTDB_SCOPED=1: no repo-wide trace/vLLM scans), merged with attempt/trace/server ids offset. Then globally:
+  dedupe, new/changed documents (crawl.index_one), new/changed bundles, submissions, gemmalog, catalog.
+- Refactors (full-build output unchanged): vfs.SCOPED; crawl.candidate/index_one; build.index_bundles(only, hook);
+  build.py main defaults to append when exp_dirs exists and records signatures after every full build.
+  Backup of the pre-change modules: C:\Users\biges\Gemma\attemptdb_backup_20261128.
+- Tests on a DB copy (`kb/attemptdb/_test_append.py`): no-change append -> 0 units, all attempt-scoped counts
+  identical (only 4 new + 6 changed documents = the new code); forced re-ingest of Outputs/e4b-v11-lora-ab-r10-a
+  (1,560 rows, 780 traces, 16,995 steps, 11,933 tool calls) -> every per-experiment count identical to the full build.
+  Append ~2-3 min vs ~13 min full.
+- Main DB: 54,078 attempt rows, 23,849 unique (includes both v1.1 LoRA kernels). verify.py: 1 FAILED check, a real
+  observation from the full build, not the append: e4b-v11-lora-ab-r10-b control round 1 rich_3063, verifier step 48
+  prompt 32,486 tokens (> 32,768 - 5,000), completion 241. Check left strict; recorded here as a known exception.
+## 2026-11-28: WHY the repair_decisions_v1 LoRA does not help (`Outputs/_lora_weight_size.py`, `_lora_behaviour_noise.py`, `_lora_conversion.py`)
+- It is the 2026-11-18 engineering pilot (L22103-22183): 3 updates, LR 1e-5, rank 8 / alpha 4 (scale 0.5), q/v only,
+  12 train families from one authoring lineage, examples <= 526 tokens, "success is engineering-only"; validation
+  NLL 0.27265 -> 0.27124 (-0.5%). The 64-update run stayed blocked.
+- Weight size (parsed from the shipped safetensors, 66 modules): max |B| 3.0e-5 (= the 3-step Adam ceiling), dW RMS
+  3.3e-7 per element, ~1.7e-5 of a typical projection weight (~2e-2); far below the int4 base's quantization error.
+- Behaviour, 20-round A/B (1,560 attempts): first edit on the gold file +3.5 pts with the LoRA, task-adjusted
+  (permutation p 0.011; higher on 14 tasks, lower on 3). Real but small. Per-task solve gaps are within chance: the
+  largest, rich_3518 10 vs 2, has p 0.15 of appearing somewhere in 39 tasks under no effect; its gold-equal variant
+  (`Column(_index=index, highlight=self.highlight)`) solved 10/10 (8 from no-LoRA, 2 from LoRA).
+- Conversion: attempts whose first edit is on gold solve 38% (n 1,075) vs 17% (n 437). The LoRA's +26 extra gold
+  first edits would be worth +19 solves (+0.96/round) at each task's conversion rate, but the gain landed where the
+  first-edit file does not decide the outcome (fastapi_14077 solved 19/20 either way; fastapi_15589, rich_3480 convert
+  0%) and was offset by fix-quality losses elsewhere (rich_3518). Observed: +2 solves (240 vs 238).
+- Read: the LoRA is too weak to change fix quality (the real bottleneck: gate-accepted wrong fixes, 50% of attempts),
+  and its one measurable nudge (localization) is not where these tasks fail. Stronger LoRAs were tried earlier
+  (multiflaw ep2/ep4/ep7: +2.0 / +3.76 / -2.5 pts, none significant). Cost: +4.4% mean time, +12% p90.
+## 2026-11-28: Multiflaw epoch 2 and epoch 4 on the v1.1 pack, PRE-REGISTERED and pushed (4 kernels)
+- User: the multiflaw line was closed too quickly; retest ep2 and ep4 with v1.1. The Nov 25 evals (ep2 +2.0, ep4 +3.76
+  pts on 17 swing tasks) ran on /kaggle/working random file order; nearly all of the gain was fastapi_14492's
+  session file order (gold shown 97% / 94% vs 0% baseline). Never tested with /tmp order + search rule + gate v1.1.
+- Kernels `comfyops/e4b-v11-ep2-ab-r10-{a,b}` and `comfyops/e4b-v11-ep4-ab-r10-{a,b}` (builder
+  `kaggle_pkg/_build_e4b_v11_lora_ab.py --adapter-dir --dataset --name`, patch `_patch_v11_adapter_swap.py`, check
+  `_check_v11_ep_pkgs.py`): control = v1.1 pack without a LoRA; rule = v1.1 pack + the multiflaw adapter served as
+  repair_decisions_v1 (ep2 879bbafe from comfyops/e4b-multiflaw-v1, ep4 86d1b8e4 from comfyops/e4b-multiflaw-v1-ep4;
+  r16/alpha 8, all 7 projections; vLLM rank from adapter_config). Only fixer.yaml differs between arms.
+- Per checkpoint: 2 kernels x 10 rounds x 39 tasks x 2 arms = 1,560 attempts; ~15 quota hours each, ~30 total.
+- Reads per checkpoint: paired per-round diff rule - control (20 rounds), fastapi_14492 separately, per-task, time,
+  overflow, first edit on gold. Reference: the 3-step pilot LoRA vs no LoRA was +0.10/round (t 0.17) in the same design.
+- Use a checkpoint in the E4B pack only if rule - control >= +0.7/round with t >= 2 AND the gain is not only
+  fastapi_14492 AND mean attempt time ratio <= 1.10. Otherwise keep the no-LoRA pack.
+- Kaggle limit: 2 batch GPU sessions. ep2 a/b running; ep4 a/b queued via kaggle_pkg/_push_when_slot.py (log Outputs/_push_when_slot.log).
+## 2026-11-28: Multiflaw EPOCH 2 on v1.1 RESULT (`e4b-v11-ep2-ab-r10-{a,b}`; `Outputs/_v11_ep2_ab.py`) -- DROP
+- 1,560 attempts, routing clean (LoRA 780/780 in rule, 0/780 in control). no-LoRA 254/780 (12.70/round), ep2 LoRA
+  242/780 (12.10); paired -0.60/round (sd 2.11, t -1.27; kernel a +0.30, b -1.50). Time x1.053 (367 -> 386 s), p90
+  721 -> 782 s, overflow 66 -> 71, completion tokens 6,956 -> 7,252/attempt; first edit on gold 72.8% -> 71.7%.
+- fastapi_14492 (the task behind the Nov 25 "+2.0"): no-LoRA 15/20, ep2 16/20 -> with /tmp order and the search rule the
+  old ep2 gain disappears, confirming it was the file-order artifact.
+- Per task: rich_3067 18 vs 10, fastapi_14794 4 vs 0, fastapi_14873 13 vs 9; rich_3506 0 vs 5, fastapi_9753 8 vs 11.
+- Pre-registered: no-LoRA beats the LoRA by >= 0.5/round -> DROP. Epoch 4 kernels (`e4b-v11-ep4-ab-r10-{a,b}`) were
+  pushed 11:29 UTC by the slot watcher and ended in ERROR with no output and an empty failure message; cause unknown
+  (log only in the Kaggle UI).
+## 2026-11-28: Independent reviews of the DB (subagents; `Outputs/_review_ds/REPORT.md`, `Outputs/_review_da/REPORT.md`)
+- Data scientist: attempt time ~= 27 s + 0.047 s per completion token (R^2 0.947), fixer 95% of tokens. Current packs
+  emit ~x1.45 more completion tokens per attempt than e4b_variance3 on the same 39 tasks (real; carries to the scorer);
+  the rest of the x1.6 is slower decode under 12 streams per lane + LoRA (does not carry). No free time cap: 900 s
+  costs 1.5% of solves for 3.1% time. Search rule: identical-policy replications 11.83/11.87 vs the one /tmp no-rule
+  control 11.4 -> ~+0.45/round (SE ~0.67), mostly fastapi_14492. LoRA conclusions hold (no LoRA x task interaction).
+  0.08 = 5/58 public tasks; the 90 non-cohort tasks solve ~1.1%.
+- Data analyst: totals in the log match the DB on attempts_unique; ep2 missing at review time (now appended). verified
+  is NULL for 37% of resolved rows (e4b_pack1_val / pack2_val entirely). Error-tag overflow undercounts (prompt >= 24k
+  proxy: search A/B 82 vs 64 instead of 44 vs 36). Log durations use the raw `seconds` field, DB duration_s is
+  ~15 s lower per attempt (ratios agree). Arm names mean different things across experiments ('control' has the LoRA
+  in search/localize/gate11, not in v11). gpu-usage steering rule 4 still states the retracted "0 of 1,305" claim.
+## 2026-11-28: Multiflaw EPOCH 3 and EPOCH 4 on v1.1, 10 rounds each, PRE-REGISTERED and pushed
+- User: test LoRA epochs 3 and 4 against the rule pack (v1.1, no LoRA). Quota ~30 h left -> one kernel x 10 rounds per
+  checkpoint (780 attempts each, ~7.5 quota h each), run in parallel. Detects ~+1/round; a promising result can be
+  extended with a second kernel.
+- Epoch 3 = checkpoint step_000054 (last update of epoch 3, from Drive), uploaded as private dataset
+  comfyops/e4b-multiflaw-v1-ep3 (adapter_model 3ddc02b65e93, config 7781450bf62f). Epoch 4 = comfyops/e4b-multiflaw-v1-ep4
+  (86d1b8e4). Kernels `comfyops/e4b-v11-ep3-ab-r10-c`, `comfyops/e4b-v11-ep4-ab-r10-c` (same builder and checks).
+  The earlier ep4 kernels (a, b) ended in ERROR with no output; the dataset is intact, cause unknown -> relaunched as c.
+- Same rule as ep2: use a checkpoint only if LoRA - no-LoRA >= +0.7/round with t >= 2 (pooling a second kernel if
+  needed), not only fastapi_14492, time ratio <= 1.10. Epoch 2 reference: -0.60/round (t -1.27).
+## 2026-11-28: vLLM drops the LoRA on some adapter requests -- ep4 serving gate failure diagnosed; probe pushed
+- ep4 v1.1 kernels (a, b, c) all failed the runner's serving gate: "Repeated deterministic logprob requests were not
+  reproducible". logprob_gpu*.json (Outputs/_ep4c_err): base requests always repeat exactly; adapter requests on
+  gpu0/gpu1 repeat and differ from base by 0.117; gpu2: first adapter request = base to 5.7e-5 (adapter NOT applied),
+  repeat applied; gpu3: first applied, repeat = base. ep2 (2 launches) and ep3 (1) passed the same gate.
+- Implication: a request routed to the adapter can be served without it; routing audits (model name) cannot see this.
+  Every LoRA A/B served both arms on the same vLLM servers (mixed batches; prefix caching ON, CUDA graphs ON in all
+  runs), so LoRA arms may have been partly base. Unmeasured until the probe.
+- Probe `comfyops/e4b-lora-probe-ep4` (runner mode lora_probe_only, `kaggle_pkg/_patch_lora_probe.py`,
+  `_build_lora_probe.py`): ep4 adapter; gpu0 default, gpu1 --no-enable-prefix-caching, gpu2 --enforce-eager, gpu3 both.
+  Per lane: 24 prompts (12 short, 12 long with a shared ~1.5k-token prefix) x base/adapter/adapter/base sequentially,
+  then 3 waves x 12 concurrent mixed requests. Applied = max top-5 logprob gap to base > 1e-3.
+- Read: share of adapter requests applied per variant, sequential vs concurrent. If default << 100% and a variant
+  fixes it, LoRA results so far are invalid and LoRA arms must be re-served with that variant (or on separate lanes).
+## 2026-11-28: LoRA probe RESULT (`comfyops/e4b-lora-probe-ep4`) -- the LoRA is NOT dropped; earlier hypothesis refuted
+- ep4 adapter, 4 lanes (default / no prefix caching / enforce-eager / both). Adapter applied on 48/48 sequential and
+  18/18 concurrent mixed-load adapter requests on every lane (264/264): first-token logprob gap to base median
+  0.17-0.21 per lane. LoRA application is reliable; the LoRA A/B results (pilot, ep2, ep3 running) stand on this count.
+- Why the ep4 serving gate failed: the gate demands bitwise-identical repeated logprobs. Short prompts repeat exactly;
+  long prompts (~1.5k-token shared prefix) do not: base repeats fail with prefix caching ON (0/12) and pass with it
+  OFF (12/12); adapter repeats on long prompts fail on every lane, i.e. LoRA numerics are not bitwise-deterministic on
+  longer inputs. The gate's 5.7e-5 base-vs-adapter match on one lane is not reproduced here (0 of 264); treat it as a
+  first-request edge case. Fix: tolerance-based reproducibility check instead of exact equality.
+- Side finding: batching changes base-model logprobs as much as the LoRA does. Base requests under 12-way concurrent
+  load matched their own sequential reference on only 0-2 of 18 per lane, with gaps 0.07-0.30 (some top-5 sets
+  change), the same size as the ep4 adapter's own effect (0.06-0.52).
+## 2026-11-28: Serving gate fixed (tolerance + warm-up + retry); epoch 4 relaunched as `comfyops/e4b-v11-ep4-ab-r10-d`
+- Correction to the probe entry above: tolerance alone would NOT have passed the ep4 gate. In Outputs/_ep4c_err the
+  failing lanes (gpu2, gpu3) had one adapter response equal to base (gap 5.7e-5) and the other applied (0.117), so the
+  repeat gap was the full LoRA effect. The probe saw 0 such drops in 264 steady-state requests, so this looks like a
+  post-startup edge case, but runs have no per-request check that the adapter was applied.
+- Runner change (`kaggle_pkg/tool_lora_runner.py`, bundled sha 09b6e5020269): per lane, 3 warm-up requests (adapter,
+  base, adapter), then up to 3 base/base/adapter/adapter sequences. Pass = repeats within 1e-2 AND both adapter responses
+  differ from base by > 1e-3. All attempts are saved in logprob_gpu*.json with the number of gate attempts.
+  Offline (`Outputs/_test_gate_tolerance.py`): ep4 gpu0/gpu1 pass; gpu2/gpu3 fail as "adapter not applied"; 3e-3
+  repeat noise passes; 5e-2 fails.
+- Kernel `comfyops/e4b-v11-ep4-ab-r10-d`: same builder, policy, tasks (39 x 10 rounds, LoRA vs no-LoRA v1.1, 12 slots
+  per lane) as ep3-c; adapter 86d1b8e4. Detects ~+1/round. Same decision rule: use only if >= +0.7/round with t >= 2,
+  not only fastapi_14492, time ratio <= 1.10. Report the number of gate attempts per lane.
+- Steering `gpu-usage` rule 4 rewritten (user approved): the "0 of 1,305 resolved" claim is retracted; no early stop
+  at first overflow without its own A/B.
+## 2026-11-28: ep4-d FAILED the fixed gate -- the adapter really is skipped on some requests (`Outputs/_ep4d_gate.py`, `_gate_history.py`, `_gate_detail.py`)
+- ep4-d: 3 warm-ups + 3 gate attempts per lane. 11 of 20 adapter responses (warm-ups included) matched base: first-token
+  gap 5.7e-5 AND the base text over all 8 tokens. Applied responses: gap 0.117 and different text. gpu0 and gpu2 passed on
+  attempt 2; gpu1 and gpu3 failed all 3. No order pattern (drops follow base and adapter requests alike).
+- Same adapter bytes (86d1b8e4 in both arms), same vLLM 0.19.1 args (cudagraph_specialize_lora True, prefix caching on)
+  as `e4b-multiflaw-v1-ep4-eval-r50` (Nov 25), which applied 8 of 8. ep4-c dropped 2 of 8. So the drop is a runtime
+  state of the server, not the checkpoint.
+- All 29 saved gate files: the pilot (9f6b4291, 14 runs) and p5 (9aa8cbb6) never show it. The ep2 (879bbafe) and evidence
+  seed (08130582) adapters change the first token by only ~1e-5 to 6e-4, so a first-token check cannot tell if they were
+  applied. The ep2 gate texts differ from base on all 8 responses, so ep2 was applied at the gate. The old gate (exact repeat,
+  delta > 1e-6) passes a lane whose two adapter requests are BOTH dropped.
+- The Nov 28 probe (max_tokens 1, different prompts) saw 0 drops in 264 requests, so it did not reproduce this; its
+  "LoRA application is reliable" conclusion holds only for its own conditions.
+- Open: cause, and whether adapter requests inside real LoRA-arm runs were skipped. Traces store no logprobs, so this
+  cannot be checked from existing data.
+## 2026-11-28: Epoch 4 relaunched WITH an adapter guard: `comfyops/e4b-v11-ep4-ab-r10-e` (PRE-REGISTERED)
+- User: wants proof epoch 4 adds nothing; let ep3-c finish (stopping it loses its traces and gate files).
+- Runner option `adapter_guard=True` (`kaggle_pkg/tool_lora_runner.py`, bundled sha 32c09b9df1bc; builder flag
+  `--guard`): (1) a lane that fails the tolerance gate (warm-ups + 3 tries) is restarted with `--enforce-eager` (no
+  CUDA graphs) after its GPU memory frees, and gated again; a second failure aborts. Default-mode gate files kept as
+  logprob_gpu*_default.json and vllm_gpu*_default.log. (2) In-run monitor: every 15 min one adapter + one base request
+  per lane on the gate prompt; saved to adapter_monitor.json, printed as ADAPTER_MONITOR, summary per lane at the end.
+- Same tasks, policy, 10 rounds and decision rule as ep3-c / ep2. Added validity rule: the result counts as evidence about
+  epoch 4 only if the monitor shows the adapter applied on >= 90% of checks on every lane (applied = first-token gap
+  > 1e-3 or different text). Under the guard the observed gap = share applied x true effect, so a low share means the run
+  cannot prove a null. Eager lanes are slower; both arms share every lane across rounds, so the time ratio stays paired.
+- Not settled by this run: the cause of the skipping (eager mode is a guess; the Nov 28 probe showed no skips under
+  any of its 4 settings).
+## 2026-11-28: Multiflaw EPOCH 3 on v1.1 RESULT (`comfyops/e4b-v11-ep3-ab-r10-c`; `Outputs/_v11_ep3_ab.py`) -- DROP, with a validity caveat
+- 780/780 recorded, routing clean (LoRA observed 390/390 rule, 0/390 control). Verified: no-LoRA 128/390, ep3 119/390.
+  Per round no-LoRA [10,16,15,10,13,13,10,13,15,13], ep3 [12,10,13,11,11,13,10,12,12,15]; ep3 - no-LoRA -0.90/round
+  (sd 2.47, t -1.15). Time ratio 0.958 (362 vs 378 s), overflow 39 vs 38.
+- Lane check: the LoRA arm ran on gpu0/gpu2 in odd rounds (diffs +2,-2,-2,0,-3 -> -1.0) and gpu1/gpu3 in even rounds
+  (-6,+1,0,-1,+2 -> -0.8). No lane pattern.
+- Pre-registered rule (>= +0.7/round, t >= 2) -> DROP.
+- Validity caveat: the gate cannot show ep3 was applied. ep3's first-token effect on the gate prompt is 2.6e-3 (gpu0),
+  4.3e-4 (gpu1), 2e-5 (gpu2, gpu3), and the adapter text equals the base text on all 4 lanes. Skipping can only shrink
+  the gap toward 0, so it cannot hide a gain, but if ep3 was mostly skipped this run says little about ep3 itself.
+  (Trace-mechanism section of the script errored: no trace rows found; primary result unaffected.)
+## 2026-11-28: "Lucky" 15-16 rounds are chance (`Outputs/_lucky_rounds.py`)
+- Data: all v1.1 39-task A/B kernels (lora-ab a/b, ep2 a/b, ep3 c): 100 complete arm-rounds, 3,900 attempts, verified
+  solves. Prior: L15124 (noise floor measured), earlier stability check (spread = chance).
+- Per arm-round: mean 12.21, sd 1.70, range 9-16; 8 rounds >= 15, 2 at 16. Chance-only sd from per-task rates 1.88;
+  chance P(>= 15) 0.114 vs observed 0.080. Permutation (shuffle each task's outcomes across rounds): P(perm sd >= obs)
+  0.89. No sign of round-level luck beyond independent coin flips; spread is slightly BELOW chance.
+- No round-level condition predicts the count: round index -0.03, LoRA arm -0.11, lane pair +0.03, control vs LoRA arm
+  in the same round +0.01 (n 50). Lane solve rates 0.28-0.35, kernels 11.9-12.55.
+- What a high round is: the 21 swing tasks (rate .05-.8) land together: 9.1 solves in high rounds vs 6.3 average and
+  4.1 in rounds <= 10; the 6 always-solved tasks barely move (6.0 vs 5.6). Most excess: rich_3894 (+3.5, rate .43),
+  fastapi_14873 (+3.0, .49), fastapi_14463 (+2.8, .66), rich_2725 (+2.6, .42), rich_3067 (+2.2, .70), fastapi_9425 (+1.7).
+- High rounds have fewer overflows (2.6 vs 4.1 per round in rounds <= 10) and shorter attempts (352 vs 391 s). Read as a
+  consequence (overflow attempts nearly always fail; failed attempts run longer), not a cause. fastapi_14873 is both the
+  top overflow task (L25726) and a top swing task.
+- Lesson: nothing to copy from the lucky rounds. The mean moves only by raising per-task rates on the swing tasks;
+  a scored run is one draw with sd ~1.7 on these 39 tasks.
+## 2026-11-28: Lucky rounds, TRACE-LEVEL check (`Outputs/_lucky_traces.py`; rows in `Outputs/_lucky_traces_rows.json`)
+- Correction to the entry above: it used only lora_progress records; "overflow is a consequence" was not checked there.
+- 3,900 traces + patches read (5 v1.1 kernels). (b) Solves of the 6 top swing tasks look the same in high, mid and low
+  rounds: calls 11.5/12.1/10.6, first edit on gold 1.00/0.97/1.00, max prompt 14.9k/15.2k/14.6k, gate accepted on first
+  try 0.81/0.76/0.86. A high round has more of the same solves, not different ones -> luck confirmed from traces.
+- (c) Low rounds (<= 10) on swing tasks: more "submitted, tests fail" (0.49 vs 0.35 in high rounds) and overflow
+  (0.115 vs 0.048); wrong-file share flat (0.20 vs 0.17).
+- Per task, failures have different causes (solved vs failed attempts of the same task):
+  - rich_3894 (43/100): always the gold file; 56/57 failures are submitted patches that fail tests. 20 distinct solved
+    patches of 43. Failure = wrong implementation that the gate accepts.
+  - fastapi_14463 (66/100): 31/34 failures submitted-and-fail on the gold file.
+  - fastapi_14873 (49/100): 34/51 failures are overflows; failed attempts re-read files 12.7x vs 8.5x when solved.
+  - rich_2725 (42/100): 36 overflows, 14 wrong-file (rich/box.py instead of rich/table.py); failed re-reads 7.9 vs 4.0.
+  - rich_3067 (70/100): decided by the first file read. First read rich/highlighter.py -> 49/51 solved; rich/style.py
+    -> 8/25; rich/protocol.py -> 11/19. 20/30 failures edit the wrong file (style.py). Same as the FS-order / drop
+    findings (L25703).
+  - fastapi_9425 (55/100): 17 wrong-file (routing.py instead of dependencies/utils.py), 25 submitted-and-fail.
+- Overflow caveat: solve rate without an overflow tag (14873: 0.74; 2725: 0.66) is inflated, because resolved attempts
+  never carry the overflow error (L25722). The re-read gap is the trace-observed fact.
+## 2026-11-28: Overflow intel from 3,900 v1.1 traces, token-exact (`Outputs/_overflow_intel.py`, `_overflow_intel2.py`)
+- Prior: L22361/L22380 (Nov 21 scan: re-reads 49% of overflow read volume, loss <= +0.39/round, fixer overflows
+  738/786), L25722 (handoff overflows, hidden overflow solves), L18288 + stack-vnone (verifier include_contents none:
+  handoff overflows gone, no solve gain). New here: v1.1 pack, growth measured from per-step prompt_tokens, fixer
+  runs split at prompt resets.
+- 366 overflow-tagged attempts (9.4%) on 30 tasks. Two kinds:
+  - HANDOFF, 154 (42%): the fixer finished and the verifier's next request overflowed. These are retry loops: 82% had 3+
+    fixer runs and ~2 gate rejections. The fixer restarts fresh each run (first prompt ~3.6k; include_contents none), but
+    the VERIFIER keeps everything: its first prompt per run is 7.8k, 11.8k, 14.7k, 21.3k, 24.3k for runs 1-5.
+  - FIXER MID-LOOP, 200 (55%): 83% in the first fixer run. Context at the last logged step ~27.2k: task 5.8k, re-reads
+    7.8k, first reads 6.6k, edit calls 5.4k, search 3.4k; +1,031 tokens/step near the wall; ~1,587 tokens per read_file.
+    147/200 are loops (same call >= 3x in the last 10): re-reading the same file 87, the same edit 59; 175 of 282
+    repeated edits FAILED (anchor not found). rich_4070 alone: 76 mid-loop overflows (failing edit on rich/console.py),
+    solved 0/100.
+- 168/366 overflows (46%) are on 9 tasks nobody ever solves (rich_4070, rich_3480, rich_3043, rich_3105, ...).
+- What retries are worth: solve rate by fixer runs 1: 0.375, 2: 0.275, 3: 0.150, 4+: 0.133.
+- Upper bound for removing ALL overflow: 198 overflows on solvable tasks x their task solve rate = 65 solves / 100 rounds
+  = +0.65 per 39-task round. Realistic is lower: handoff overflows are 3rd+ retries (~0.15 each -> ~+0.15/round), and
+  mid-loop overflows are attempts already stuck in a failing loop.
+- Tags undercount: 160 more attempts end mid-verifier with a prompt >= 24k and no tag (39 of them solved).
+## 2026-11-28: Outside eval kit (yusuketogashi/gemma4-developer-agent-local-eval-kit) cross-checked (`Outputs/_evalkit_crosscheck.py`)
+- Downloaded as data only (results CSV, task lists, README); none of its code was run. Kit: gold patches resolve in a plain
+  Kaggle notebook 74/129; with its offline dep install 105/129; its local Docker 124/129 (5 excluded, listed reasons).
+- CORRECTS L15183 ("34 dead, 95 live"): 55 tasks fail gold in a plain notebook (fastapi 36, requests 12, rich 6, httpx 1).
+  Our rig behaves as plain: of those 55 we ever resolved 1 (rich_3782). Our live practice set is 74 tasks, not 95.
+  31 of the 55 need only missing test deps (all fastapi; we made ~12 E4B attempts on most, all forced failures).
+- Our 39-task cohort: all 39 are gold-OK in plain. A/B results stand; they cover 2 repos (fastapi, rich).
+- Board gap restated on live tasks: E4B v1.1 practice ~12.5/74 live (~17%); board draws of the scored pack 5,3,2,4 /58
+  (mean 3.5, ~6%) -> hidden/practice ~0.36. 31B ca5 ~35 live solves of 74 (~47%) vs board mean ~10/58 (~17%) -> ~0.37.
+  Same ratio for both models: the hidden private-repo tasks (L18535) are ~3x harder than our live practice tasks.
+  The gap is distributional, not a consistency problem of one model or pack.
+- Kit's own noise numbers match ours: same zip 8-12/58 across resubmissions; same local config 7/30 vs 4/30.
+- Scorer compaction: comp_official/HARNESS_README.md (Nov 2) gives interval 15, threshold 14,336 (comp_files copy, Oct 9,
+  says 5). E4B with scorer compaction was tested once on the single-agent ca5 pack (L16953: 12 vs 10.0 mean, no harm).
+  The v1.1 sub-agent pack (fixer/verifier, retries, verifier history growth) has never run with compaction.
+- Correction to my ep3 advice today: a cancelled Kaggle kernel DOES keep its outputs (L25919); I said it would not.
+## 2026-11-28: Whole-DB test of the forum 'bimodal wall' + what separates 0% tasks (`Outputs/_db_flip.py`, `_db_flip2.py`, `_db_flip3.py`, `_passk_ceiling.py`)
+- Data: attempts_unique 26,215 (E4B 24,983, 31B 1,232), 16,006 patches; live = gold OK in plain notebook (74).
+- BIMODAL, confirmed. E4B on 72 live tasks: never 29, rare (<5%) 16, flippable 21, always 6; expected 11.8 per pass.
+  31B on 44: always 21, flippable 15, never 8; 26.7. Cross-tab: 13 tasks are E4B-flippable/31B-always, 9 E4B-rare/31B-
+  flippable, 8 never for both.
+- 'Right file but fails' holds for E4B: failed attempts on never/rare tasks edit a gold file first 58% (any gold edit 62%).
+- Gold-hunk coverage of the final patch (multi-hunk live tasks): E4B none 3.0%, some 22.1%, all 59.5% (31B 11/32/81%).
+  Within-task gap all-some only +0.12 (9 tasks): mostly between-task, as the Nov 21 audit found (L22382).
+- Never-solved multi-hunk tasks: no single E4B attempt covers all gold hunks, but the UNION of ~9 attempts often covers
+  most (fastapi_14306 9/12, fastapi_14986 4/4, rich_4070 27/33). Exceptions fastapi_15588 (9/9 attempts cover all) and
+  rich_4006 (4/6): location right, content wrong.
+- The 9 live tasks 31B solves (>= 20%) and E4B < 5% (fastapi_14419, 15589, 5077, 5624, rich_3043, 3480, 3521, 3777,
+  4079): E4B saw the gold file before its first edit 86%, first edit on gold 59%, solve 1.5%; 31B 96%/43%/49%. 31B spends
+  12.2 calls before its first edit vs 6.7 and often writes tmp/repro.py first. Wrong-file cases: fastapi_5624 (E4B edits
+  security/oauth2.py 142/255), fastapi_15589 (openapi/utils.py 174/256), rich_3043 (E4B edits .pre-commit-config.yaml and
+  pyproject.toml 99 each), rich_4079 (table.py). Right-file-wrong-content: fastapi_5077 (97% gold, 1% solve), rich_3521
+  (99% gold, coverage 0.97, 3% solve), fastapi_14419.
+- The 31B workflow is not the cause: within 31B, writing+running a repro before the first edit changes solve rate by
+  -0.04 (17 tasks); within E4B, >= 3 searches before editing -0.04 (51 tasks), >= 6 calls -0.05 (50 tasks); E4B almost
+  never writes a repro (0.2%). Gap = content capability, consistent with standing truth 3.
+- Selection ceiling: E4B pass@1 11.8 -> perfect-selector pass@2 15.8, pass@3 18.4, pass@5 21.7 on 72 live tasks
+  (31B 26.7 -> 32.0 at k 3). Measured selectors reach a small part of it (agreement-of-3 +0.48/39, L25810).
+- Budget facts that bound any k-attempt idea: 12 h for ~120 hidden tasks (~6 min/task average incl. setup); tasks are
+  sequential (concurrency 1) and the E4B GPU is mostly idle (L22428: aggregate tok/s 44 at 1 request, 106 at 3).
+  Harness tools are confined to /workspace (swegemma/tools/workspace.py _resolve_workspace_path); ADK ParallelAgent is
+  supported by the compiler (adk_submission/compiler.py L19, L235).
+## 2026-11-28: BEST-OF-3 PARALLEL pack built (K3_parallel) + Colab A/B PRE-REGISTERED
+- Why: offline resample of 3,900 v1.1 attempts (`Outputs/_select3_sim.py`): one attempt 12.21/39; best-of-3 picking the
+  gate-ACCEPTED diff most candidates agree on 13.89 (+1.68); k=5 15.20; perfect picker 17.80 at k=3. Parallel fresh
+  attempts are independent samples (sequential retries are not: L25810). Prior SEQUENTIAL vote V_vote: +0.50, t 0.92,
+  +57% time (L19010). Time (`_select3_time.py`): task time = slowest branch, x1.38 uncapped, x1.12 with a 10-min cap
+  (cap loses 0.64 solves/round), before ~20% GPU-sharing slowdown (L22428). Scorer runs tasks sequentially with the GPU
+  mostly idle, so parallel branches use spare capacity; the cost is the max-of-3 wall time.
+- Harness facts the design rests on: submit_patch from any agent ends the task (agent_runner.py ~L853-922), so branches
+  must not submit; file tools are confined to the repo root; the callback registry is closed; ParallelAgent and
+  nested Sequential/Loop agents compile (verified with the real compiler, `colab_fasteval/_compile_bok.py`).
+- Design (`colab_fasteval/_build_arms_bok.py`, scripts `colab_fasteval/bok_src/`): SequentialAgent [setup ->
+  ParallelAgent(3 x SequentialAgent[fixer_c<i>, gate_c<i>]) -> selector]. setup.py makes git worktrees _c1.._c3 at the
+  baseline, copies untracked harness files, hides them via .git/info/exclude. fixer_c<i> = v1.1 fixer.md + a private-copy
+  block (cd _c<i> && ..., paths prefixed _c<i>/). bok_gate.py = v1.1 gate logic run on the copy (copy first on
+  PYTHONPATH), one attempt, records the candidate; moves stray root edits into the copy; first ACCEPTED diff also goes to
+  the root (timeout fallback). choose.py: accepted + largest agreeing group (tests-ran first, then earliest), else lowest
+  gate score; applies it to the root; selector submits. Budgets: tool calls 240, turns 600 (shared by 3 fixers), 15 min.
+- Offline test (WSL, toy repo, `bok_src/test_bok.sh`): 5 cases ALL PASS (agreement pick, stray root edit rescued, all-
+  rejected fallback, setup missing -> gate makes copies, unfinished branch); copies never in the root diff.
+- Control C_v11 = v1.1 no-LoRA t15 policy (C_control of the v1.1 A/Bs minus adapter, max_time 15) = what
+  gemma-submit-e4b-v11-t15-nolora ships. Arm hashes: C_v11 bdfc98092c0e, K3_parallel 6bb7a03afc43.
+- Colab plan (user-run): SMOKE `_bok_smoke_inputs.tar` (8 tasks, 1 round, conc 4): check setup READY, path compliance
+  (share of fixer read/edit paths under _c<i>/), gate verdicts, selection, non-empty final patch, task time vs C. MAIN
+  `_bok_inputs.tar` (39 tasks, conc 4 = 4 tasks in flight per arm, so K3 runs 12 streams vs C's 4; this handicaps
+  K3's time and timeout rate, conservative for solves), rounds split over two VMs (1-5, 6-10).
+- Decision rule (pre-registered): K3 - C >= +1.0 verified per round with paired t >= 2 over >= 8 rounds -> candidate for
+  submission, subject to runtime: report per-task duration ratio K3/C and the share of K3 tasks hitting the 15-min cap;
+  the user decides on the 12 h risk (old rule pack timed out once; v1 pack completed 4/4). Detectable effect ~+1.0/round.
+## 2026-11-28: Best-of-5 arm added (K5_parallel); builder parametrized
+- `colab_fasteval/_build_arms_bok.py` now builds C_v11 (bdfc98092c0e), K3_parallel (bf9dcd488448, replaces 6bb7a03afc43:
+  prompt text "3 fixers" instead of "Three fixers") and K5_parallel (ce36227e6849; tool calls 400, turns 1,000, 15 min).
+  K5 compiles (5 branches); offline script tests ALL PASS with the K3 and K5 scripts.
+- Time (`Outputs/_select3_time.py`, max-of-k branch time): uncapped x1.38 (k3) / x1.58 (k5); capped at 10 min x1.12 /
+  x1.21; cap cost 0.66 / 0.73 solves per round. Before GPU-sharing slowdown: 5 streams per task on one L4.
+- Bundles: _bok_inputs.tar (C_v11 vs K3), _bok5_inputs.tar (C_v11 vs K5), _bok_smoke_inputs.tar (8 tasks, all three).
+  Simulated gain (resampled real attempts): K3 +1.68, K5 +2.99 per 39-task round. Same decision rule as K3.
+## 2026-11-28: Best-of-k SMOKE 1 = isolation FAILED; fixed with a hidden root; SMOKE 2 launched
+- Smoke 1 (Colab L4, 8 tasks, 1 round, conc 4; Drive ab_runs/e4b_bok_smoke_20261128; `Outputs/_bok_smoke_read.py`):
+  C_v11 6/8 in 5.0 min, K3 4/8 in 10.2 min, K5 5/8 in 12.7 min. Fixers prefixed shell commands with `cd _c<i>` but
+  used ROOT paths for read_file/edit_file almost always (K3: 85 root path calls vs 2 own-copy), so 3-5 fixers edited
+  the same root files; gates' rescue moved the shared root edits into whichever copy gated first ("no change in _c<i>"
+  for the rest). Not independent attempts; extra calls (K3 17-58 per task vs C 3-15) doubled time. Setup agent failed
+  3/8 in K3 (called a non-existent scripts/test.sh or only load_skill_resource); gates covered it. Empty gate
+  observations are a parallel-trace logging artifact (gates ran). K5 fastapi_9425 ended on a harness TaskGroup error.
+  Driver bug: gpu_ab_run needs a `model:` line in agent.yaml (C_v11 lacked one; patched on the VM, builder fixed).
+- Fix (mechanical, no prompt reliance): setup.py now deletes the root's tracked files after making the copies, so root
+  paths do not exist and the only editable source is in _c<i>; choose.py restores the root from the index, removes stray
+  new root files, then applies the chosen diff. Gate rescue in hidden mode moves only re-created TRACKED files (scratch
+  files are not attempts); no provisional root patch while hidden. Setup has its own skill (bok-setup, one script) and
+  runs twice in a LoopAgent. Fixer block adds "the root has been emptied; file not found = missing prefix".
+  Offline tests ALL PASS (K3 fa8682f17667, K5 0eb14327d93c).
+- Known risk: a task that times out before the selector leaves the root hidden; the harness fallback diff is then a
+  mass deletion (fails that task). Report the timeout share. Cross-copy edits via root greps remain possible (measure).
+- Smoke 2: same bundle layout, tag e4b_bok_smoke2_20261128.
+## 2026-11-28: Best-of-k SMOKE 2 (hidden root) = isolation holds, but E4B cannot work in a subdirectory -> STOP this line
+- Run: Colab L4, 8 tasks, 1 round, conc 4 (Drive ab_runs/e4b_bok_smoke2_20261128). C_v11 5/8 in 5 min, K3 4/8 in 10 min,
+  K5 4/8 in 10 min. Smoke 1 was C 6, K3 4, K5 5.
+- Isolation worked: the root was empty, so no fixer edited shared files. But fixers keep calling read_file/edit_file
+  with root paths after "Source path /workspace/<file> not found" and never add the _c<i>/ prefix (fastapi_14301:
+  fixer_c1 sent fastapi/dependencies/utils.py 5 times, then a python heredoc with the root path; all 3 branches ended
+  with no edit, empty submit). Shell commands after `cd _c<i>` work; file tools do not. Copy-path compliance cannot be
+  obtained by prompt or by error feedback, and submissions cannot remap tool paths (closed callback registry, file tools
+  rooted at the repo). Setup agent still erratic (called a skill named after the repo, list_files.sh), though setup ran
+  in 7/8 thanks to the loop.
+- Decision: stop parallel best-of-k for E4B. Remaining variants either change the edit mechanism (run_command-only
+  fixers; would need its own A/B) or go sequential (V_vote, measured +0.50 at +57% time, L19010), which the 12 h limit
+  does not allow. Colab spend for both smokes and the orphan VM: 49.49 -> 37.43 CU (12.1 CU; ~5.5 CU was a second
+  VM left running after the first launcher hung at the Drive mount). All Colab assignments stopped.
+## 2026-11-29: Multiflaw EPOCH 4 guarded A/B RESULT (`comfyops/e4b-v11-ep4-ab-r10-e`; `Outputs/_v11_ep4e_ab.py`) -- no gain; LoRA skipping confirmed
+- Gate: gpu0/1/3 passed in default mode after 3/2/3 attempts; gpu2 failed default and passed after the restart with
+  --enforce-eager. Effect 0.117 on all lanes.
+- IN-RUN MONITOR (64 checks, every 15 min): adapter applied on 11/16 (gpu0), 12/16 (gpu1), 12/16 (gpu3) of the default
+  (CUDA-graph) lanes, 16/16 on the eager lane. Skipped checks match base to 2.6e-5..5.7e-5 and write base text.
+  So vLLM 0.19.1 with CUDA graphs serves ~25-30% of this adapter's requests WITHOUT the LoRA during real runs;
+  enforce-eager fixes it. Pre-registered validity rule (>= 90% applied on every lane) FAILED.
+- Solves on 374 paired task-rounds (16 not started, 12 evaluation_deadline: the eager lane ran 1,000 s per attempt vs
+  376-418 s): no-LoRA 111, ep4 117; per round +0.60 (sd 3.57, t 0.53). fastapi_14492 8 vs 7.
+- Direct check of the skipping: ep4 solve rate on the fully-applied eager lane 31/98 (0.316) vs on default lanes
+  86/276 (0.312). Full application did not raise solves -> ep4 adds nothing detectable; the null is not a dilution.
+- Consequence for earlier LoRA A/Bs (pilot, ep2, ep3, all on default lanes): their adapters may also have been skipped
+  on some requests in-run; their gates could not show it (pilot never failed a gate; ep2/ep3 effects too small to test).
+  The ep4 eager-lane comparison is the only clean LoRA test we have, and it is null.
+- Submission 59088892 (2026-11-29 06:31 UTC): gemma-submit-e4b-v11-t15-nolora (no LoRA, so no skipping risk).
+## 2026-11-29: Best-of-k SMOKE 3 (fixers edit only through per-branch skill scripts) -- routing works, E4B does not use it
+- Colab L4, 8 tasks, 1 round, conc 4 (Drive ab_runs/e4b_bok_smoke3_20261129; `Outputs/_bok_smoke3_read.py`,
+  `_bok_smoke3_count.py`): C_v11 7/8 in 3.4 min, K3 4/8 in 9.5 min, K5 3/8 in 12.2 min.
+- The skill tools work when called: sh.py ok 129, read.py ok 71, edit.py ok 20 (errors are ordinary command/anchor
+  errors). But fixers also made 292 calls to tools they do not have (run_command 168, read_file 68, edit_file 56; the
+  harness returns "Tool 'run_command' not found"), often with the skill's args. Only 16 of 64 branches landed any edit
+  (K3 7/24, K5 9/40), so most tasks got 0-1 real attempts while paying 3x the time.
+- Cause: the v1.1 fixer prompt (and E4B's tool habits) use run_command/read_file/edit_file by name throughout; a
+  redirect block at the top does not override them. The only remaining lever in this design is rewriting the whole
+  fixer prompt in skill-call terms, still with no runtime headroom (K3 2.8x and K5 3.6x C per task on this smoke).
+- Colab: 37.43 -> 34.62 CU for smoke 3; no active assignment.
+## 2026-11-29: Best-of-k SMOKE 4 (HYBRID tools) -- branches now edit; setup agent was poisoning the fixers -> removed
+- Hybrid arms (`colab_fasteval/_build_arms_hyb.py`): fixers keep native run_command/read_file/get_status/code tools on the
+  untouched root; edit_file/write_file removed; edits only via the branch skill (scripts/edit.py -> private copy _c<i>);
+  shell-edit fallback removed from the prompt.
+- Smoke 4 (Colab L4, 8 tasks, conc 4; Drive ab_runs/e4b_hyb_smoke4_20261129; `Outputs/_hyb_smoke4_count.py`):
+  C_v11 7/8 in 3.4 min, H3 5/8 in 7.3 min, H5 4/8 in 12.0 min. H3: 17/21 branches landed a skill edit (K3 smoke 3:
+  7/24), 0 calls to removed tools (smoke 3: 292). H3 solved fastapi_14463 (C fails it in all 3 smokes).
+- Every 'no change' branch (H3 6, H5 14) came from the SETUP agent: it wandered (load_skill_resource on repo files) and
+  its final text said the task was done; the parallel fixers then replied "task completed" with no edit
+  (fastapi_9425: all 3 branches). Fix: no setup agent; the branch edit script creates the copies on first use, under an
+  O_EXCL lock (race test: 3 simultaneous first edits, 3/3 runs pass). H3 ab428a096685, H5 aaaa9ae7390b.
+- Control C_v11 on the same 8 tasks: 6, 5, 7, 7 over 4 smokes; expected 6.09 (sd 1.06) from 59 v1.1 control attempts per
+  task. Its 7/8 is not a change.
+## 2026-11-29: Best-of-k SMOKE 5 (hybrid, no setup agent) -- mechanics work; no gain over control on 8 tasks
+- Colab L4, 8 tasks, conc 4 (Drive ab_runs/e4b_hyb_smoke5_20261129; `Outputs/_hyb_smoke5_count.py`): C_v11 8/8 in
+  3.7 min, H3 7/8 in 8.4 min, H5 6/8 in 8.4 min. Branches with a skill edit: H3 19/24, H5 28/40 (smoke 4: 17/21, 24/39).
+  No setup-agent poisoning; 'no change' gates fell to 5 per arm.
+- C_v11 on these tasks over 5 smokes: 6, 5, 7, 7, 8 (expected 6.09). H3: 4 (smoke 1), 4, 4, 5, 7; this is H3's best run,
+  still one task under its control in the same pass. Edit-script friction remains: FileEditError 25 (H3) / 23 (H5),
+  ArgumentError and ADK INVALID_ARGUMENTS / SCRIPT_NOT_FOUND ~20 per arm (malformed run_skill_script calls).
+- Time per pass: H3 and H5 2.3x C (8.4 vs 3.7 min) at conc 4 on one L4.
+- Reading: on these 8 tasks the control already solves ~6 of 8, so there is little left for best-of-k to add here;
+  the smoke cannot show a gain. The measured simulation gain (+1.68/39) needs the 39-task A/B to detect, and the
+  2.3x time is the binding risk for the 12 h scorer.
+## 2026-11-29: H3 improvements + SMOKE 6 PRE-REGISTERED (coin-flip tasks, ONE task at a time)
+- Changes (offline tests `bok_src/test_hyb.sh` + race test ALL PASS; H3 1116a19827a5):
+  - edit.py: fuzzy fallback (difflib ratio >= 0.92 on a whitespace-normalized window, ambiguous ties refused); on a miss it
+    returns the closest lines with line numbers; "occurs N times" lists the line numbers.
+  - quorum stop: once two other branches have gate-ACCEPTED identical diffs, a branch's next edit returns STOP and its gate
+    skips the tests (selector would pick that pair anyway; smoke 5: 19% of H3 task time came after the 2nd accept).
+  - prompt: "file_path is ALWAYS scripts/edit.py; the source file goes inside args as path"; STOP handling.
+  - Temperature diversity NOT used: temp 1.0 hurt on the board (L9708); outcomes are task-determined across temps (L9815).
+- Smoke 6: 8 tasks where the v1.1 control solves 25-75% (`Outputs/_pick_flip8.py`: fastapi_9425, rich_3894, fastapi_9555,
+  fastapi_9753, rich_2725, fastapi_14463, rich_3518, rich_3067; expected control 3.96/8; fastapi_14873 left out, 762 s
+  mean attempt). Arms C_v11 + H3 only, AB_CONC=1 (scorer-like: one task at a time). Tag e4b_hyb_smoke6_flip_c1_20261129.
+- Read (not a significance test; 8 tasks, 1 round): (a) time ratio H3/C at concurrency 1 -- go to the 39-task A/B only if
+  <= ~1.7x; (b) H3 vs C solves on coin-flip tasks; (c) branches landing an edit, fuzzy edits applied, quorum stops.
+## 2026-11-30: SMOKE 6 (H3 improved, coin-flip tasks, ONE task at a time) -- time x1.13; mechanics fixed; solves not yet better
+- Colab L4, AB_CONC=1 (Drive ab_runs/e4b_hyb_smoke6_flip_c1_20261129; `Outputs/_hyb_smoke6_count.py`): C_v11 5/8 in 17.5 min,
+  H3 4/8 in 19.7 min -> time ratio x1.13 at scorer-like concurrency (the x2.3 of smokes 4-5 was 12 streams on one L4).
+  Per task H3 was faster than C on 3 tasks (quorum/fuzzy shortened some).
+- Mechanics: 23/24 branches landed an edit (smoke 5: 19/24); edit errors 8 FileEditError + 7 malformed (smoke 5: 25 + 20);
+  fuzzy edits applied 4; quorum STOP 1, gate skipped 1.
+- Per task: H3 solved fastapi_9753 and rich_2725 (C failed), lost fastapi_9555, rich_3518, rich_3067 (C solved).
+- Working-isolation comparisons so far (smokes 5 + 6): H3 11/16 vs C 13/16. No evidence of a gain yet; 16 task-runs
+  cannot detect the simulated +1.68/39.
+## 2026-11-30: WHY H3 does not solve more -- trace read of smokes 5-6 (`Outputs/_h3_traces_deep.py`, `_h3_syntax_edits.py`)
+- Lost tasks (C solved, H3 failed): s5 rich_3067, s6 fastapi_9555, s6 rich_3067, s6 rich_3518. Won: s6 fastapi_9753, rich_2725.
+- MAIN BUG (in our edit script, not the model): old_string/new_string nested inside run_skill_script's args arrive
+  JSON-escaped twice (newline as backslash-n, quote as backslash-quote). edit.py wrote them literally: s5 fastapi_14463 b2
+  wrote "import copy\nfrom ..." on one line; s6 rich_3067 b3 wrote r\"...\" into a regex; the fuzzy matcher accepted
+  escaped text and replaced the WRONG docstring lines (s6 rich_3518 b3). Branches using a fuzzy edit hit a gate syntax
+  error 3/6 times vs exact 1/35. s5 rich_3067: all 3 branches' edits failed (regex with backticks/quotes). The native
+  edit_file (control) does not have this problem.
+- Fix (bok_src/tools.py): try the raw strings, then unescaped (both), then unescaped new only; apply the first that
+  matches AND keeps the file parseable; an edit that would break parsing is refused with the parse error so the fixer
+  retries inside its branch (C gets this via the gate retry). Fuzzy matching now also needs >= 0.85 similarity on EVERY
+  line. Replay of the 4 failure shapes: ALL PASS (`bok_src/test_escapes.sh`).
+- Other causes seen: (a) no retry inside a branch after a gate reject (C's LoopAgent retries; 22.5% of v1.1 control
+  solves came after >= 1 retry); s6 rich_3894: all 3 branches made the same wrong fix (C also failed). (b) selection
+  s6 fastapi_9555: 'tests-ran' accept (fixer edited utils.py) preferred over a blind accept on models.py (C's file);
+  simulation gave no reason to change the tie-break (L26480-ish _select3_sim: tests-ran-first 13.41 vs random-accepted
+  13.43). Gate "(no output)" rows are parallel-trace attribution artifacts (the outputs appear on sibling steps).
+## 2026-11-30: H3 fix 2 -- in-branch retry via check-after-edit; SMOKE 7 launched (same 8 coin-flip tasks, conc 1)
+- Gap closed: v1.1 control retries after a gate reject (LoopAgent, up to 3 fresh fixer runs; 22.5% of control solves came
+  after >= 1 retry); H3 branches had one shot. Now edit.py runs the gate's judge() on the branch copy after every applied
+  edit (pytest capped at 60 s) and returns check in the same tool response: ACCEPTED -> reply DONE; REJECTED -> the
+  failure, edits stay applied, send a corrective edit; max 3 checks per branch. The gate agent reuses the cached verdict
+  when the copy is unchanged (hash of the diff), so tests are not run twice. Builder ships bok_gate.py into each branch
+  skill. Offline: `bok_src/run_all_tests.sh` ALL PASS (check loop, quorum, race, escapes). H3 368dd9255664.
+- Together with fix 1 (escaping, parse check, stricter fuzzy). Smoke 7 = same bundle layout as smoke 6 (C_v11 + H3,
+  8 coin-flip tasks, AB_CONC=1), tag e4b_hyb_smoke7_flip_c1_20261130. Smoke 6 reference: C 5/8, H3 4/8, time x1.13.
+## 2026-11-30: H3 39-task A/B configured to run tasks in parallel (built, launch waits for smoke 7)
+- Driver `colab_fasteval/gpu_ab_run.py` now reads optional per-arm concurrency from WORK/arm_conc.json (default AB_CONC).
+  Bundle `colab_fasteval/_hyb3_ab_inputs.tar` (`_bundle_hyb3_ab.py`): 39-task v1.1 cohort, C_v11 + H3 (current
+  arms_hyb build), arm_conc {"C_v11": 12, "H3_parallel": 4} -> both arms run 12 model streams on the L4 (H3: 4 tasks x 3
+  branches), the validated E4B lane setting (gpu-usage rule 3), so per-stream decode speed and the 15-min cap pressure are
+  comparable between arms.
+- Two VMs in parallel: `_launch_ab_a.sh` rounds 1-4, `_launch_ab_b.sh` rounds 5-8, DEADLINE_H 4.5 each (caps spend at
+  ~10.5 CU per VM; expected ~3.5-4 rounds per VM). Estimated round: C ~14 min, H3 ~60 min.
+- Decision rule unchanged in spirit, adapted to the deadline: submit H3 on Dec 1 only if H3 - C >= +1.0 verified per round
+  over all completed rounds AND no sign of a runtime problem (H3 tasks hitting the 15-min cap <= C's share + 3 points).
+## 2026-11-30: Live per-task progress for Colab A/Bs (early-stop support)
+- `colab_fasteval/gpu_ab_run.py`: each pass now runs under Popen and polls the pass's task_results.jsonl every 20 s
+  (swegemma appends one row per finished task). Logs `TASK_END r<round> <arm> <task> SOLVED|failed <s> calls patch ERR |
+  pass solved/done of N (expected X, task rate p) | other arm this round: OK|--` and `PASS_END` with the other arm's
+  count and cumulative totals; writes live.json to the run's Drive folder every poll. Offline test
+  `colab_fasteval/_test_live.py` ALL PASS. A/B bundle now carries task_rates.json (v1.1 control rate per task; expected
+  12.26 solves per 39-task pass).
+- Readers: `colab_fasteval/_ab_live.py <RUN_TAG>...` (local, from Drive: per-pass solved vs expected, paired head-to-head,
+  discordant-pair sign test z, tasks at the 15-min cap); `colab_fasteval/_ab_tail.py` (on the VM via colab_mcp exec:
+  per-task rows straight from task_results.jsonl; works mid-pass and with the old driver).
+- Early-stop rule for the H3 A/B (pre-registered): after >= 2 completed rounds pooled across both VMs, stop both if the
+  discordant-pair z <= -1.5 or H3 - C <= -1.0 per 39 tasks; also stop if H3 tasks hit the 15-min cap >= 3 points more often.
+## 2026-11-30: SMOKE 7 = H3 2/8 vs C 4/8 (regression from the in-branch check); fixed; driver exit hang fixed
+- Smoke 7 (Drive ab_runs/e4b_hyb_smoke7_flip_c1_20261130; `Outputs/_hyb_smoke7_count.py`, `_h3_traces_deep7.py`): C 4/8 in
+  25.9 min, H3 2/8 in 26.7 min. Checks: 28 ACCEPTED, 11 REJECTED; 7 edits refused for breaking syntax; 3 unescaped edits.
+- Cause 1 (my wording): an ACCEPTED check said "If your fix is complete, reply DONE now"; fastapi_14463 (needs 2 edits, C
+  made both) -> all 3 branches stopped after 1 edit; fastapi_9555 same. Cause 2: a REJECTED check left the edit applied;
+  rich_3894 fixers then wrote corrective edits against the ORIGINAL text -> 'old_string not found' (C's gate undoes the
+  rejected attempt and the fixer restarts from the original).
+- Fixes: ACCEPTED check now says it only means nothing obvious broke and to make every other needed change before DONE;
+  REJECTED check runs `git checkout -- .` in the branch copy and says the edit was UNDONE, make a different fix (the
+  control's retry semantics); prompt updated to match. `bok_src/test_check.sh` rewritten (undo, no premature DONE,
+  two-edit fix lands) + all suites ALL PASS. H3 6d877f68c69b.
+- Driver hang: after ALL_DONE, srv.stop() blocked (smokes 4 and 7), the driver stayed alive and the keep-alive never stopped
+  the VM (stopped by hand both times). gpu_ab_run now arms a 90 s watchdog at ALL_DONE that kills vLLM/swegemma and
+  hard-exits. Colab balance 24.53 CU.
+## 2026-11-30: BOARD -- gemma-submit-e4b-v11-t15-nolora v1 (ref 59088892) = 0.01 (1/58); completed within the 12 h limit
+- First draw of the v1.1 pack (search rule + gate v1.1, 15-min cap, no LoRA). Repair-decisions v1 (same family minus the rule and
+  v1.1 gate) drew 0.05/0.06/0.08 (+0.03) on the same scorer; pack 1 (identical bytes) drew 0.01 and 0.06 earlier (L22778).
+- Local evidence for v1.1 vs v1 was +0.45/round on 39 practice tasks (rule) and a non-attributable +8/80 (gate v1.1); neither
+  moves the board-scale expectation by more than ~0.15 tasks. One draw of 1/58 is about 1.9 sd below a ~3.5 mean and does
+  not by itself show v1.1 is worse; it gives no reason to swap the selected E4B final (repair-decisions v1, 0.08).
+- Runtime: the t15 cap brought the v1.1 family under 12 h (the uncapped rule pack timed out, 58962790).
+
+## 2026-11-30 06:20 UTC -- H3 vs C_v11 A/B moved onto Kaggle 4xL4 (comfyops/e4b-hyb3-ab-kaggle-a v1)
+- Same inputs as the Colab run e4b_hyb3_ab2_e_20261130 (_hyb3_ab_inputs.tar; arm hashes C_v11 c45948e6c140, H3_parallel 188c460d73f4, verified equal to colab_fasteval/arms_hyb on disk). Driver colab_fasteval/gpu_ab_run.py, now with env path overrides (AB_WORK, AB_SNAPS, AB_MODEL, AB_DRIVE_ROOT, AB_GPU); Colab defaults unchanged.
+- One driver per GPU (TP1, gmu 0.85, 32K, port 8000+g), 2 rounds per GPU, round labels 5..12 so they pool with Colab rounds 1..4. Per-arm concurrency C_v11 12 / H3 4 tasks per lane (arm_conc.json). Driver deadline 3.0 h, notebook hard stop 4.0 h.
+- Expected cost ~2.7 h wall = ~11 quota h (29.83 h left before launch); worst case 16 h.
+- Builder kaggle_pkg/_build_hyb3_kaggle_ab.py. Output: /kaggle/working/ab/gpu<g>/progress.json, driver_gpu<g>.log, hyb3_kaggle_summary.json (pooled paired table).
+- Colab status at launch: round 1 C 12/39; H3 17/39 done; paired 15: C 5 vs H3 5.
+- Pre-registered rule unchanged: submit H3 on Dec 1 only if H3-C >= +1.0/round pooled with no runtime problem; detectable effect at 12 rounds about +0.9/round (rule 1).
+
+## 2026-11-30 -- H3 'TaskGroup' crash = a context overflow in ONE branch; fix built as H3L; Kaggle A/B pre-registered
+- Mechanism (Colab A/B r1 fastapi_14492 eval_stderr): a branch fixer's prompt passes 32,768 - 5,000 (litellm
+  ContextWindowExceededError); inside ParallelAgent the asyncio.TaskGroup cancels the other branches and ends the agent;
+  the selector never runs; H3 edits live only in the private copies _c<i>, so the harness fallback diff of /workspace
+  (agent_runner.py L1054-1076, 'git add -N . && git diff') is empty -> patch 0. The control overflows as often (~7% on
+  Kaggle) but its edits are in /workspace, so overflowed control attempts are still scored (C solved fastapi_14492 with
+  1,729/3,472-byte patches).
+- Why H3 branches overflow: the in-branch check retries inside ONE fixer context (up to 3 attempts piled up); the
+  control's LoopAgent restarts the fixer with a fresh context (ADK include_contents none starts the turn at the last
+  other-agent message, contents.py _get_current_turn_contents). Both crash logs read had rejected attempts before the
+  overflow (fastapi_14492 1, rich_4070 6). Crash tally so far: rich_4070 4/5 H3 attempts, fastapi_14492 2/5, others 0.
+- Fix = arm H3L_parallel (colab_fasteval/_build_arm_h3l.py; bok_src tools.py/bok_gate.py with FRESH = True; arm b19ccbda241d):
+  (1) each branch is LoopAgent(max 3)[fixer_c<i>, gate_c<i>]: a REJECTED check undoes the edit and tells the fixer to end
+  its turn; the gate replies 'RETRY: <failure>' and the next fixer starts from that message only; ACCEPTED (or kept docs
+  edit) -> gate replies FINISHED, later iterations end at once, further edits refused. (2) provisional root: every
+  ACCEPTED check puts that branch's diff in /workspace (first accepted branch owns it and keeps it updated), so a crash
+  later still leaves a scored fallback patch; rescue_root is skipped while a provisional exists; the selector already
+  reverses any root diff before applying its choice. H3 (188c460d73f4) is untouched (arms_h3l/H3_parallel = byte copy).
+- Offline: bok_src/test_fresh.sh ALL PASS (17 checks: reject->undo->RETRY with the failure, provisional root at accept,
+  two-edit update, FINISHED, edit refusal, owner kept vs branch 2, selector leaves one copy); run_all_tests.sh ALL PASS
+  (H3 unchanged). Compiles under adk_submission 0.2.13 (3 LoopAgent branches in a ParallelAgent).
+- PRE-REGISTERED A/B comfyops/e4b-h3l-ab-kaggle-a (Kaggle 4xL4, 1 round per GPU = 4 paired rounds, 39 tasks, H3 vs H3L
+  both 4 tasks per lane = 12 streams, 32K, TP1, gmu 0.85; bundle _h3l_ab_inputs.tar 3080abe51664):
+  primary (mechanism, rule 2): TaskGroup crashes per arm (H3 so far ~6/79 tasks) and empty-patch crashes; secondary:
+  verified solves H3L - H3 (4 rounds detect only ~+/-1.5/round; rule 1), 15-min cap hits, mean task time.
+  Adopt H3L for the Dec 1 submission if: fewer crashes AND H3L - H3 >= -1.0/round AND cap hits not up by >= 3 points.
+  Cost ~1.5 h wall = ~6 quota h.
+
+## 2026-11-30 07:16 UTC -- SUBMITTED E4B H3 hybrid best-of-3 (ref 59145330; comfyops/gemma-submit-e4b-h3-hybrid v1)
+- submission.zip sha256 732e2b93efa2, 54 files = arm H3_parallel 188c460d73f4 byte-for-byte (_verify_submit_zip ALL MATCH);
+  15-min cap, 240 calls, 600 turns, no LoRA. Submitted by the user. Runtime note (user): the 31B pack completes within
+  12 h with much longer tasks, so the sequential-scorer limit is not expected to bite.
+- Evidence at submission (Kaggle comfyops/e4b-hyb3-ab-kaggle-a at 4,060 s, parsed by Outputs/_kaggle_log_pairs.py):
+  Kaggle rounds 5/7/9/11 control 12/11/12/11 of 39 (historical 12.3); paired 118 tasks C 30 vs H3 43, discordant
+  8 vs 21, z +2.41 (pooled with Colab r1: 139 pairs, C 40 vs H3 55, discordant 9 vs 24, z +2.61). H3 0/118 at the
+  15-min cap; mean 290 s vs C 294 s. TaskGroup crashes 11/118 (6 still scored a non-empty patch via the existing
+  gate-time provisional root; empty: rich_4070 x3, fastapi_14492, fastapi_14616). Biggest wins fastapi_14873 4/4 vs 0/4,
+  fastapi_14463 3 vs 1, fastapi_9425 3 vs 1; losses fastapi_14372 0 vs 1, rich_3518 1 vs 2. Remaining tail tasks unpaired.
+
+## 2026-11-30 -- H3L killed (too slow); H3P built; H3 vs H3P Kaggle A/B pre-registered and launched
+- H3L early read (comfyops/e4b-h3l-ab-kaggle-a, 6 H3L tasks): fastapi_15589 735 s/84 calls and 769 s/82 calls vs H3
+  332/358 s -> loop retries (a full fresh fixer per reject + FINISHED/RETRY gate turns) double task time and would fail
+  the cap-hit rule; crashes still 2/6 (both after 51-60 calls in ONE attempt, so retries were not the only cause), but
+  both crashes kept a patch (513 B, 823 B) thanks to the check-time provisional root. Cancelled by the user.
+- H3P_parallel ceb76ab9da9a = H3 + ONLY the check-time provisional root (bok_src PROV_CHECK = True): an ACCEPTED
+  in-branch check puts the branch's diff in /workspace at once (first accepted branch owns it, keeps it updated;
+  rescue_root skipped while a provisional exists); retries stay in the fixer's turn as in H3; prompts unchanged.
+  Offline bok_src/test_provcheck.sh ALL PASS (8), test_fresh ALL PASS, H3 regression suites ALL PASS; compiles.
+- Test hygiene bug found + fixed: bok_src/test_escapes.sh copied bok_src/tools.py INTO arms_hyb/H3_parallel/skills/
+  bok-c1/scripts (overwrote the tested arm's file after the FRESH edits). Submitted zip checked: identical to the tested
+  bundle arm; arms_hyb H3 restored to 188c460d73f4. The test now uses a scratch copy.
+- H3 vs C Kaggle run at 5,183 s: complete rounds r5 14 vs 12, r7 17 vs 11, r11 16 vs 11 (H3 47 vs C 34 over 3 rounds,
+  +4.3/round); r9 partial 9 vs 11 with 4 H3 cap hits all late in gpu2's pass (one with 0 calls: lane stall, not H3).
+- PRE-REGISTERED comfyops/e4b-h3p-ab-kaggle-a (bundle _h3p_ab_inputs.tar ce6c2832ec7c; 1 round per GPU = 4 paired rounds;
+  both arms 4 tasks per lane; 32K, TP1, gmu 0.85): primary = empty-patch TaskGroup crashes (H3 ~half of its crashes);
+  secondary = verified solves H3P - H3, cap hits, mean task time. Adopt H3P for Dec 1 if empty-patch crashes drop AND
+  H3P - H3 >= -1.0/round AND cap hits not up >= 3 points AND mean time within +10%. Otherwise resubmit H3. ~5.5 quota h.
+
+## 2026-11-30 -- FINAL: H3 vs C (Kaggle 4xL4 + Colab) and H3 vs H3P (Kaggle) -> H3P adopted for Dec 1 (Outputs/_final_split.py)
+- Kaggle comfyops/e4b-hyb3-ab-kaggle-a (ran to the 4.0 h notebook hard stop): gpu2's vLLM stopped answering ~83 min in
+  (41 H3 tasks at 901 s with 0 tool calls in r9 tail + r10); gpu2 lane (r9, r10) excluded. Valid lanes r5,r6,r7,r8,r11,r12:
+  C 12/11/11/13/11/12 vs H3 14/13/17/14/16/17 -- H3 ahead in 6 of 6 rounds; 234 pairs C 70 vs H3 91, discordant 15 vs 36,
+  z +2.94, +3.5 per 39. H3 crashes 23/234 (11 empty patch), cap hits 0 vs C 3, mean 286 s vs 302 s.
+  Kernel SUMMARY incl. r9: 273 pairs, C 82 vs H3 100, z +2.36.
+- Colab e4b_hyb3_ab2_e_20261130 (3 rounds, VM stopped itself): C 12/14/12 vs H3 14/12/12, 117 pairs 38 vs 38, z 0.00.
+- Pooled valid H3 vs C: 351 pairs, C 108 vs H3 129, discordant 26 vs 47, z +2.45; per round +2.1 over 9 rounds.
+- Kaggle comfyops/e4b-h3p-ab-kaggle-a (complete; snapshots came from the competition dataset mount, same for both arms):
+  4 rounds H3 12/12/14/15 vs H3P 17/12/14/14; 156 pairs H3 53 vs H3P 57, discordant 12 vs 16, z +0.76, +1.0 per 39.
+  Crashes H3 22 (11 EMPTY patch) vs H3P 25 (6 empty) -> the check-time provisional root kept 19/25 crashed H3P attempts
+  scored; cap hits 0 vs 0; mean 284 s vs 285 s.
+- Pre-registered rule for H3P (empty crashes down AND H3P - H3 >= -1.0 AND caps not up AND mean time within +10%): MET on
+  all four. Decision: Dec 1 submission = H3P_parallel ceb76ab9da9a (ask the user before submitting).
+- Colab keep-alive loop left running after the VM stopped: killed. Kaggle GPU quota: ~4-5 h left (est.: 16 + ~2 + ~7 h used).
+- H3P submission package built: comfyops/gemma-submit-e4b-h3p-hybrid (kaggle_pkg/push_submit_e4b_h3p_hybrid; builder _build_submit_e4b_h3 --arm H3P_parallel). Local zip sha256 8c332a3fd949, 54 files, ALL MATCH vs registration and IDENTICAL to the tested arm in _h3p_ab_inputs.tar; compiles. Packager kernel pushed (CPU); NOT submitted - waiting for the Dec 1 slot and the user's go.
+
+## 2026-11-30 -- WHY H3P r1 (and H3 Kaggle r7, r12) reached 17/39 -- trace read of comfyops/e4b-h3p-ab-kaggle-a
+Scripts: Outputs/_best_e4b.py, _best_v11.py, _h3p_deep.py, _h3p_selection_gap.py, _tiebreak_rules.py.
+- Record check: before H3, no E4B pass on the 39 cohort exceeded 16 (208 passes: 89 in the DB built 2026-11-27, max 15,
+  mean 11.0; 119 in the six v1.1 Kaggle kernels, max 16, mean ~12.2). The H3 family hit 17 three times in 17 valid passes.
+- It is the high tail of a shifted mean, not a different mechanism: valid H3/H3P passes (Colab 14,12,12; Kaggle H3
+  14,13,17,14,16,17; H3P-run H3 12,12,14,15; H3P 17,12,14,14) mean 14.1, sd 1.8; 17 = +1.7 sd. Control family mean ~12.2.
+- Where the +2/round comes from (4 rounds per arm, by the task's historical control rate):
+  rare (<0.15, 80 task-runs): H3 8, H3P 7 solved vs 2.8 control-expected (+1.1-1.3/round);
+  coin-flip (0.15-0.6, 40): H3 16, H3P 21 vs 14.8;  usual (>=0.6, 36): H3 29, H3P 29 vs 31.5 (-0.6/round: crashes on
+  fastapi_14492 and wrong majorities, e.g. r2 rich_3905 picked the 925 B pair over the solving 521 B patch).
+- Selection signal: unanimous accepted groups solve 86-91%, majority 50-89%, single-accepted 26-32%, 1-of-N tie-breaks
+  18-36%; crashed attempts 0/30 solved, INCLUDING 0/19 H3P crashes that kept a provisional patch -> the H3P fix
+  produced no extra solves here; its edge over H3 (+1.0/round, z 0.76) is noise-level, mostly coin-flip draws.
+- H3P r1 vs H3 r1 (same lane, same tasks, 17 vs 12, H3P-only 5): rich_3067 (H3 split 655/654/494 B, picked 494; the
+  655/654 pair was the same fix but did not group), fastapi_14458 and fastapi_9753 (tie-breaks went the other way),
+  rich_4077 (H3P had 3 accepted vs H3's 1), fastapi_14873 (H3: all 3 branches rejected -> empty). r1 also had 4 rare
+  solves (rich_2943 .22, rich_3506 .08, fastapi_14458 .07, rich_4077 .05) and only 1 high-rate miss.
+- Selection gap (failed passes where another branch had a patch of a size that solved the task elsewhere): H3 4, H3P 3
+  in 4 rounds (~1/round, upper bound by size proxy). Tie-break rules vs the size proxy on 64 tie-breaks: current
+  earliest-finisher pick solved 36; smallest-diff would match a known-good size 21, largest 18 -> no better rule found.
+- Levers this suggests (not built): group near-identical diffs before voting (rich_3067 655 vs 654 B); fix the
+  fastapi_14492-type crashes on usual tasks (-0.6/round). Provisional root: keep (no cost) but it is not where the gain is.
+
+## 2026-11-30 ~16:50 UTC -- TARGETED attack on failed/crashed tasks: H3P vs H3P2 (comfyops/e4b-h3p2-target-a), PRE-REGISTERED
+- Trace read (Outputs/_h3p_branch_stats.py, _h3p_levers.py; H3P A/B, 468 H3P + 468 H3 fixer branches): crashed branches
+  re-read the same file 2.5x (solved 1.2x), read 26k chars (11k), peak prompt 21.6k (14.2k), 45% reach >= 24k (4%);
+  308 run_skill_script calls failed 'Argument skill_name is required' (~1 per task). Not levers: near-identical vote
+  splits (13/128 tie-breaks, mixed outcomes), tests-vs-blind preference (choose.py already prefers tests), size-based
+  tie-break rules (worse than earliest finisher). Prior work: frequency_penalty REJECTED (L7549); generic 're-read
+  ban' prompt rules were ignored by the model (L4641/L4962). The new rule targets the H3-specific cause instead.
+- H3P2_parallel aafddcada1ac = H3P (ceb76ab9da9a, unchanged) + fixer prompt only: (a) after an edit read_file shows the
+  ORIGINAL, so never re-read an edited file; check it with scripts/read.py; never read a whole file twice (sed -n);
+  (b) standalone 'every run_skill_script call needs skill_name bok-c<i>' reminder (block + next to the edit shape).
+- Driver gpu_ab_run.py: dead-lane guard -- >= 2 tasks in a pass at the cap with 0 tool calls -> kill the pass (own
+  process group), stop vLLM, kill leftover processes on that GPU, restart vLLM, rerun the pass (max 2 restarts; then stop
+  the driver). Offline check of the trigger (Outputs/_test_dead.py): 1 zero-call cap -> no, 2 -> yes, short -> no.
+  Kaggle builder: task subsets allowed; snapshots pinned to comfyops/gemma129-snapshots first.
+- Tasks (22): crash-heavy rich_3105, rich_4070, fastapi_14492, rich_3480, fastapi_14794, fastapi_11194, fastapi_14873,
+  fastapi_5624, fastapi_14616, rich_3777, fastapi_14458; coin-flip failures rich_3518, rich_2943, rich_3506, rich_2725,
+  fastapi_14463, fastapi_9753, rich_4077, fastapi_9555, fastapi_9425, rich_3067, fastapi_14851. 2 rounds per GPU = 8 paired
+  rounds = 176 attempts per arm; both arms 4 tasks per lane; 32K, TP1, gmu 0.85; bundle _h3p2_target_inputs.tar 62d73e6111de.
+- Primary (mechanism, rule 2): re-reads per fixer branch, skill_name errors per task, peak prompt >= 24k share, TaskGroup
+  crash rate. Secondary: solves on the 22 (H3P2 - H3P), cap hits, mean task time.
+  Adopt H3P2 for the Dec 1 submission if: re-reads AND skill_name errors drop by >= 25% AND crash rate not up AND
+  solves H3P2 - H3P >= 0 over the 176 pairs AND cap hits not up >= 3 points AND mean time within +10%. Else submit H3P.
+- Cost ~2.5 h wall = ~10 quota h of 17.3 (worst case 3.6 h hard stop).
+
+## 2026-11-30 -- RESULT targeted H3P vs H3P2 (comfyops/e4b-h3p2-target-a, 22 hard tasks x 8 rounds, complete, no dead lane)
+- Solves (176 pairs): H3P 44 vs H3P2 51, discordant 22 vs 29, z +0.98 (not significant). Per round H3P 5/6/7/6/6/3/7/4,
+  H3P2 6/2/6/7/8/7/8/7. Biggest H3P2 gains: fastapi_14873 6/8 vs 3/8, fastapi_9425 8 vs 5, rich_3067 8 vs 6,
+  fastapi_9753 5 vs 3; losses fastapi_14458 0 vs 3, fastapi_9555 2 vs 3, fastapi_11194 1 vs 2, fastapi_14492 0 vs 1.
+- Mechanism (per fixer branch, 528 per arm, Outputs/_h3p_branch_stats.py with AB_DIR): re-reads 1.91 vs 2.07 (-8%);
+  skill_name errors 160 vs 206 per 176 tasks (-22%); peak prompt and >=24k share unchanged (crashed 21.7k / 44-45%).
+  Crashes 38 (22%) vs 36 (20%); EMPTY-patch crashes 6 (3%) vs 11 (6%). Cap hits 0 vs 0; mean 328 s vs 327 s.
+- Pre-registered rule (re-reads AND skill_name errors -25%, crash rate not up, solves >= 0, caps, time): NOT MET -- the
+  prompt rules moved behaviour only 8% / 22% (prompt-rule decay again, cf. L4641) and the crash rate is +2 points.
+  Solves leaned to H3P2 (+7/176) but the rule was written for the mechanism; per the pre-registration the Dec 1
+  submission stays H3P (ceb76ab9da9a). Lesson: E4B largely ignores added prompt rules here too; crashes on these tasks
+  are context accumulation from many ~6 KB reads, which no YAML/prompt lever removes.
+
+## 2026-12-01 07:22 UTC -- SUBMITTED E4B H3P (ref 59194956; comfyops/gemma-submit-e4b-h3p-hybrid v1)
+- submission.zip sha256 d983c53f34f5, 54 files = arm H3P_parallel ceb76ab9da9a byte-for-byte (IDENTICAL to the tested arm
+  in _h3p_ab_inputs.tar; _verify_submit_zip ALL MATCH). 15-min cap, 240 calls, 600 turns, no LoRA. User's go.
+- Evidence: H3P vs H3 (39 tasks x 4 rounds) 57 vs 53, empty-patch crashes 6 vs 11; targeted 22-task A/B confirmed H3P2
+  did not meet its rule. H3 (ref 59145330, submitted 2026-11-30 07:16) score pending.
+- This was the last daily slot that scores before the Dec 2 23:59 UTC deadline at the usual 25-27 h turnaround.
+
+## 2026-12-01 -- FINAL SELECTION change (user): E4B final = 'Gemma submit E4B h3 hybrid - Version 1' (ref 59145330, public 0.06)
+- Board: H3 (ref 59145330) scored 0.06 public (E4B history: repair-decisions v1 0.08/0.06/0.05/0.05/0.05/0.06/0.03, mean
+  ~0.054; v1.1 LoRA 0.06, no-LoRA 0.01). One draw; consistent with the local +~1 board-task estimate, cannot confirm it.
+- User selected H3 hybrid v1 as the E4B final (in place of repair-decisions v1 0.08), choosing on expected private score
+  (measured local gain, z +2.45 pooled) rather than the luckiest public draw. Other final: 31B ca5 (0.20) unless changed.
+- H3P (ref 59194956) still running; selection can be revisited before the Dec 2 23:59 UTC deadline.
+
+## 2026-12-01 -- Write-up v2 (Write-up/WRITEUP.md; v1 kept as WRITEUP_v1_20261123.md) + intel DB appended
+- DB append (kb/attemptdb/build.py): 62,373 rows, 28,088 unique attempts, 21,068 traces; H3/H3P/H3P2/H3L Kaggle runs
+  ingested (note: the e4b-hyb3-ab-kaggle-a output in the DB holds only the downloaded part, 156 attempts per arm; the
+  A/B numbers come from the full log via Outputs/_final_split.py). verify.py: 1 FAILED check -- one trace (e4b-v11-lora-ab-
+  r10-b, control, rich_3063) records max prompt 32,486 tokens, above 32,768 - 5,000; not explained, not from H3 runs.
+- Write-up changes: summary rewritten around the best-of-3 result; DB numbers; new section 12 (adapter push: multi-flaw
+  ep2/4/7 nulls, repair-decisions LoRA = 3-update pilot, fastapi_14492 file-order artifact + retraction, search rule
+  passed then timed out on the board, vLLM CUDA-graph LoRA skipping, lucky rounds = chance, bimodal / pass@k); new
+  section 15 (best-of-3: rationale, design, seven smokes, Kaggle+Colab result, mechanism by task rate, crash fixes, board,
+  'why real / what it does not show', 31B); lessons, limitations, appendix updated.
+- CORRECTION to the 2026-11-30 'WHY H3P r1 reached 17' entry: crashed attempts in the H3P A/B solved 0 of 47
+  (H3 22 + H3P 25), not '0/30'. The conclusion (crashes never solve; the provisional root keeps patches, not solves)
+  is unchanged.
+
+## 2026-12-01 -- Validation of AmbrosM's public-benchmark grading (forum; 37 easy / 34 intermediate / 52 impossible / 6 gold-fail, Gemma 4 31B) against our DB (Outputs/_ambrosm_check.py, _ambrosm_live.py, _ambrosm_live2.py)
+- Our 31B per-task rates (tasks with >= 5 attempts) by his class: easy 0.91 (23/37 tasks with data; always 12, sometimes 10,
+  never 1), intermediate 0.43 (22/34; 2/17/3), impossible 0.01 (36/52; 34 never), gold-fail 0.00 (4/6). Agreement is good.
+- Disagreements: rich_3296 (his easy) 0/12 31B, 0/29 E4B -- its gold patch fails in our environment (plain and env-fix), so an
+  environment difference, not the model; rich_3882 (easy) 0.76; rich_3521 (his impossible) 0.31 (n 51) and rich_3063 0.18
+  (n 33) -- we solve both sometimes (our caps 8-10 min vs his 7-7.5 min may explain it; not checked).
+- His 6 gold-fail tasks also fail our gold check (plain and env-fix): agree.
+- FINDING: our 'live' set (74 = gold OK in the plain notebook; 105 with env-fix) excludes 30 tasks he solves, 15 of them in
+  his EASY list (requests_6589/6592/6629/7205/7309/7315/7427/7433/7502, fastapi_14297/14303/14349/14361, rich_3296 ...);
+  17 of the 30 fail gold even with our env-fix (all 11 requests tasks in the list, httpx_3672, fastapi_14356, rich_3064,
+  rich_3130, rich_3296, rich_3782). His environment grades 123 of 129. So our practice cohorts never measured most of
+  the requests/httpx tasks; those attempts (E4B n=8 each, 0 solves) are environment failures, not model failures.
+- E4B vs his classes: easy 0.29, intermediate 0.05, impossible 0.004 (4 tasks solved rarely: rich_3052, rich_3063, rich_3521,
+  rich_3772). Real E4B-hard 'easy' tasks (31B >= 0.9): rich_3043 0/355, rich_3718 0/374, fastapi_14372 0.03, fastapi_14794
+  0.04, fastapi_14458 0.11, fastapi_13537 0.15, rich_2943 0.16, rich_3518 0.24 -- the model-size gap the Nov 28 bimodal
+  entry found (L26307).
+
+## 2026-12-02 04:28 UTC -- Resubmission watcher started (user request): when H3P ref 59194956 leaves PENDING, submit comfyops/gemma-submit-e4b-h3p-hybrid v1 again, once (Outputs/_watch_resubmit_h3p.py; log _watch_resubmit_h3p.log; marker .done). Polls every 10 min, stops 23:55 UTC. Caveat: at the usual 25-27 h a submission made ~08:00-10:00 UTC Dec 2 finishes after the 23:59 UTC deadline.
+
+
+## 2026-12-02 -- Our local test environment was not scorer-like (zbigniewkirchner's 'run your agent locally' notebook; Outputs/_ext_zbig/, Outputs/_zbig_cmp.py)
+- His sandbox (pulled notebook + gold_patch_check.csv from zbigniewkirchner/gemma-4-agent-local-eval-wheels): in a Kaggle
+  notebook install_test_dependencies is a no-op for sandbox='subprocess' and the sandbox sees every Kaggle package. He
+  replaces it with a clean per-task venv like docker/Dockerfile.sandbox: CPython 3.13 (3.12 for 2 tasks), pytest 8.4.2,
+  newest competition wheels, the imp/telnetlib shims, versions allowed by the snapshot's pyproject.toml, plus 15 per-task
+  calibrations (pygments pins for 7 rich tasks incl. rich_4070; werkzeug 2.3.8 / flask 2.3.3 for 3 requests tasks; async
+  shim for 3 fastapi; no-cert-time for requests_6757). Gold passes on 127 of 129 (fails: fastapi_14186, rich_3486).
+- Ours: we ran swegemma with sandbox='subprocess' and Kaggle's packages visible, like his 'plain notebook' column (52 pass
+  for him, 74 for our run of the same idea; we fixed some environments by hand to reach 105). So 53 gradable tasks were
+  outside our plain-live set (fastapi 35, rich 5, requests 12, httpx 1).
+- Our 39-task E4B cohort: all 39 are gradable in his scorer-like sandbox, so the H3/H3P/C A/Bs compare like with like on
+  gradable tasks. But our agents and gates ran tests against Kaggle's package versions, not the scorer image: grading and
+  the in-branch test checks may differ on the board (rich_4070 needs a pygments pin; our 0 solves on it may be partly env).
+- Too late to act on for the board (deadline today). Write-up limitation + lesson: check the environment's gold-pass rate
+  against a scorer-like sandbox in week one.
+
+## 2026-12-02 -- PRE-REGISTERED validation: all 129 public tasks in a SCORER-LIKE sandbox (comfyops/e4b-scorerlike129-a)
+- Sandbox: colab_fasteval/scorerlike_eval.py, generated by _make_scorerlike.py from zbigniewkirchner's notebook (cells 8,
+  9, 11, 12): clean per-task venv (CPython 3.13/3.12 from his Local Eval Pythons dataset, pytest 8.4.2, newest competition
+  wheels + his Local Eval Wheels, imp/telnetlib shims, snapshot pyproject versions, 15 per-task calibrations), system site
+  packages OFF. Adaptations for our concurrent driver: task per sandbox from the extracted <task>.tgz, per-lane/per-process
+  build paths, locks. Driver gpu_ab_run.py with AB_TASK_FILE (lane subsets) and AB_EVAL_WRAPPER.
+- Arms: C_v11 c45948e6c140 (submitted v1.1 no-LoRA, 15 min) and H3P_parallel ceb76ab9da9a (submitted best-of-3), one
+  attempt per task each; 129 tasks interleaved over 4 lanes (~32 each, lane g = round g+1); C 12 / H3P 4 tasks per lane.
+  Bundle fdb6221efab9. Deadline 1.9 h, hard stop 2.9 h (<= 11.6 quota h).
+- Questions: (1) how many tasks each arm solves when the 53 previously ungradable tasks (requests, httpx, 35 fastapi, 5 rich)
+  are gradable; (2) H3P vs C on 129 in the scorer-like env (one round: detects only large effects); (3) whether results on
+  our 39 cohort hold in the scorer-like env. Not a submission input (deadline today).
+
+## 2026-12-02 -- E4B board model from our attempt data (Outputs/_board_model.py; earlier draft _board_mix.py)
+- Shape: 72 public tasks gradable in our env, 24,192 E4B attempts (_db_flip_rates.json): never 29, rare (<.15) 23, coin
+  (.15-.6) 13, usual (.6-.9) 2, always 5; mean single-attempt rate 0.164 (-> 9.5/58 if the board were like the public set).
+- Board draws of single-attempt E4B packs (13: repair-decisions v1 x7, v1.1 LoRA, v1.1 no-LoRA, pack1 x2, evidence-to-edit,
+  E4B ca5): mean 3.0 tasks. Fit by simulation (58-task boards sampled from the shape, weighted by the likelihood of the 13
+  draws): (A) 60-87% of board tasks out of reach (mode ~0.69), or (B) every task harder by a logit shift ~2.6-3.8.
+- Best-of-3 per tier, 845 H3-family attempts on the 39 cohort vs v1.1 control rates: rare x2.74 (43 vs 15.7), coin x1.15
+  (111 vs 96.5), usual+ x0.89 (118 vs 133.1). (A single 'effective tries' k fits 1.10 and hides the tier split.)
+- Prediction: single attempt 3.0 tasks; best-of-3 3.7 (A) to 3.9 (B), gain +0.8 to +0.9 tasks (+25-31%). Next best-of-3 draw:
+  0.06 most likely (25-26%), 0.05 23-26%, 0.08 17-18%, >= 0.10 11-16%, >= 0.12 3-6%. H3's 0.06 (4 tasks) is the modal
+  outcome and moves the posterior almost nothing.
+
+## 2026-12-02 -- RESULT comfyops/e4b-scorerlike129-a v1 (scorer-like sandbox, all 129 public tasks, 1 attempt per arm; Outputs/_scorerlike129_read.py)
+- Complete (driver exit 0 x4, 79 min wall). C_v11 19/129 (14.7%) vs H3P 28/129 (21.7%); paired only C 2 (fastapi_9425,
+  requests_6629), only H3P 11 (fastapi_14360, 14458, 14459, 14873, 5624, 9753, requests_7315, 7328, 7427, rich_3772, 3894);
+  sign z +2.50 -- the best-of-3 gain holds on the full public set in a scorer-like environment (x1.47).
+- By repo: fastapi 6 vs 11 (67), requests 8 vs 10 (13), rich 5 vs 7 (48), httpx 0 vs 0. By AmbrosM class: easy 17 vs 22 (37),
+  intermediate 2 vs 5 (34), impossible 0 vs 1 (52: rich_3772 by H3P), gold-fail 0 vs 0.
+- Previously ungradable tasks (our old env): 22 not gradable even with fixes -> C 7, H3P 9 (all requests); 31 gradable only
+  with fixes -> 1 vs 3. So 10 of the 28 H3P solves were tasks we had never measured.
+- Runtime: H3P mean 328 s vs C 366 s, 15-min cap 0 vs 5; H3P TaskGroup crashes 25/129 (8 empty patch); C context overflows 12.
+- Board link: board/public ratio for the single-attempt pack 3.0/58 vs 14.7% -> 0.35; same ratio on H3P's 21.7% -> 4.4/58,
+  a little above _board_model.py (3.7-3.9).
+
+## 2026-12-02 -- LAUNCHED comfyops/e4b-h3p-solvable-r20: H3P repeats on the 49 E4B-solvable public tasks, scorer-like sandbox (user request)
+- Tasks: Outputs/_e4b_solvable.json = gold passes in the scorer-like sandbox AND >= 1 graded E4B solve anywhere (49 of 127;
+  rare 21 / coin 20 / usual-always 8 by old-env rates). Arm H3P_parallel ceb76ab9da9a only. 4 lanes x 5 full passes = 20
+  rounds; 6 tasks per lane (18 streams; above the validated 12 -- user's call, watch overflow and time). Scratch now under
+  /tmp (wrapper regenerated). Bundle 08a94debcdcb. Driver deadline 3.0 h (no new pass after), hard stop 4.0 h.
+- Purpose: descriptive per-task solve rates for best-of-3 in a scorer-like env (no decision rule; competition ends today).
+- Cost estimate: ~55 min per 49-task pass at 6 per lane -> 5 passes ~4.6 h wall, so the 3.0 h deadline will likely cut it to
+  ~3 passes per lane (~12 rounds). If GPU quota runs out first, Kaggle stops the session.
+
+## 2026-12-02 -- BOARD: H3P (ref 59194956) = 0.05 (3/58); 2nd H3P draw auto-submitted 04:58 UTC (ref 59237734)
+- The resubmission watcher saw 59194956 COMPLETE at 04:58 UTC with public 0.05 and submitted H3P again (ref 59237734). At
+  the usual 25-27 h it finishes after the Dec 2 23:59 UTC deadline. Board E4B best-of-3 draws so far: H3 0.06, H3P 0.05.
+  User's rule (switch the E4B final to H3P only if it scores higher on public): keep H3 hybrid v1 as the E4B final.
+
+## 2026-12-02 -- RESULT comfyops/e4b-h3p-solvable-r20 (H3P, 49 E4B-solvable tasks, scorer-like sandbox, 6 tasks/lane; Outputs/_r20_read.py)
+- 14 complete rounds of 49 (driver deadline 3.0 h stopped lanes at 4/3/3/4 passes; first CLI download timed out after gpu0,
+  re-download with -o got all 686 attempts + traces). Solved per round 23, 22, 24, 22, 20, 25, 23, 26, 24, 23, 24, 22, 24, 23:
+  mean 23.2/49 (47.4%), sd 1.48 (= the cohort sd of rule 1), range 20-26.
+- 6 tasks per lane (18 streams) ran clean: 0 at the 15-min cap, mean 353 s, TaskGroup crashes 73/686 (10.6%, 17 empty) --
+  no worse than at 4 per lane. Crash-heavy tasks: fastapi_11194 9/14, rich_3470 9, rich_3772 8, rich_2725 7, fastapi_14360 6.
+- Per-task tiers (H3P rate over 14): always 14 (incl. 7 requests/fastapi tasks our old env could not grade), usual 6, coin 12,
+  rare 9, never 8.
+- vs old-env single-attempt rates on the 35 tasks that have one: H3P 0.392 vs 0.333 (x1.18); rare 0.067 vs 0.052 (x1.3),
+  coin 0.445 vs 0.341 (x1.3), usual+ 0.990 vs 0.921. The rare-tier x2.74 measured on the 39 cohort does NOT replicate here
+  (different env and task selection); the board-model gain (+0.8-0.9 tasks) used x2.74 and is likely too high -> nearer +0.3-0.5.
+
+## 2026-12-02 -- WRITE-UP: section 15 + appendix updated (Write-up/WRITEUP.md)
+- Added: env gap (74 vs 127 gradable), scorer-like 129 result (19 vs 28, z +2.50), 14-round solvable run (23.2/49, sd 1.48),
+  H3P board 0.05, rare-tier x2.74 not replicated (x1.3), board gain revised to +0.3-0.5 tasks; appendix rows and script list.
+
+
+## 2026-12-03 -- FINAL PRIVATE SCORES (user paste)
+- Finals: 31B ca5 (public 0.20 draw) private 0.13; E4B H3 hybrid v1 public 0.06 private 0.03; H3P 0.05 -> 0.03.
+- Means private/public: ca5 identical bytes n=6 0.133/0.170 (x0.78); ca5 bc-time10-cmd60 n=7 0.130/0.161 (x0.81);
+  Sibling-Conform A3 hard n=5 0.124/0.164 (x0.76); E4B repair-decisions v1 n=7 0.037/0.054 (x0.68); E4B best-of-3 n=2 0.030/0.055.
+- Best private: Sibling-Conform A3 hard v2 0.18 (public 0.18); best E4B private: v1.1 LoRA 0.08 (public 0.06).
+- First submission (Sibling-Conform v1) was 0.12 private vs 0.10 public. Public rank of a draw does not predict its private rank.
+- Public best-of-3 board gain (+0.3-0.5 task predicted) not visible on private either (0.03 vs repair-decisions mean 0.037).
+- 1st place: test-harness exploit (pytest report spoofing before the Nov 18 fix; conditional __eq__/frame-inspection hooks after), not agent skill.
+
+
+## 2026-12-03 -- LEADERBOARDS scraped (Outputs/_leaderboard/, Outputs/_lb_final.py); write-up section 16 added
+- 7,238 teams. Ours (Adam Johnson / comfyops): public 0.20 rank 416, private 0.13 rank 3,497 (0.13 band 3,000-4,460).
+- Private bands: 0.34 #1 (Yurnero), 0.22 #2-4, 0.20 #5-43, 0.18 #44-305, 0.17 #306-1,284. Top 5% = 362, top 10% = 724.
+- Unselected A3 hard v2 (ref 57424022, 2026-10-20, 0.18/0.18) would have ranked 44-305 = silver band; early date favours the
+  tie-break (exact tie order unknown: CSV date is LastSubmissionDate, not the scoring submission's).
+- Public 0.22 / 0.20 / 0.18 teams averaged private 0.154 / 0.148 / 0.147; team-level corr 0.84 (inflated by broken subs).
+- Private fetch: kagglesdk ApiGetLeaderboardRequest override_public=False returns private after close; public via CLI -d.
+
+
+## 2026-12-03 -- PUBLISHING prep: WRITEUP v3 (summary updated with private scores) + Write-up/WRITEUP_KAGGLE.md (paste version, code link). Code to publish: comfyops/gemma-sibling-conform-31b-a3-hard (version 2 = ref 57424022, 0.18/0.18); privacy change must be done in the Kaggle UI (CLI push would create and rerun a new version).
+
+
+## 2026-12-03 -- FIGURES updated (Outputs/_viz_all.py -> Outputs/viz + Write-up/)
+- _submissions.json refreshed with private scores (Outputs/_fetch_submissions.py; old cache kept as _submissions_20261112.json).
+- 01 board timeline now public + private rings, finals starred; 10 phase timeline extended to 12-02 (P6, P7); new 12 private vs public,
+  13 private leaderboard distribution, 14 best-of-3 results, 15 env gap. E4B classification fixed (url or desc prefix). Figures 01, 12, 13, 14 embedded in WRITEUP sections 15-16.
+
+
+## 2026-12-03 -- Write-up/_to_kaggle.py: WRITEUP.md -> WRITEUP_KAGGLE.md in our Kaggle-comment format (unwrapped paragraphs and list items, bold headings, pipe tables, figure placeholders naming the PNG to upload). Rerun after any WRITEUP.md edit.
+

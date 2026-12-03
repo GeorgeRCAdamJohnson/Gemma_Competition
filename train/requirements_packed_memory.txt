@@ -1,0 +1,6 @@
+accelerate
+transformers==5.13.1
+compressed-tensors
+peft
+safetensors
+jsonschema

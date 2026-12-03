@@ -7,7 +7,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from vfs import ROOT, SKIP
+from vfs import ROOT, SKIP, SCOPED
 
 SCHEMA = """
 CREATE TABLE traces (trace_id INTEGER PRIMARY KEY, trace_path TEXT UNIQUE, attempt_id INTEGER, schema_version TEXT,
@@ -235,8 +235,8 @@ def run(db, vfs):
         if path not in link or dup is None:
             link[path] = keep
     all_traces = [vp for vp in vfs.files if re.search(r"/traces/trace_[\w-]+\.json$|!/.*trace_[\w-]+\.json$", vp)]
-    outside = [p.relative_to(ROOT).as_posix() for p in ROOT.rglob("trace_*.json")
-               if not SKIP.search(str(p)) and p.relative_to(ROOT).parts[0] != "Outputs"]
+    outside = [] if SCOPED else [p.relative_to(ROOT).as_posix() for p in ROOT.rglob("trace_*.json")
+                                 if not SKIP.search(str(p)) and p.relative_to(ROOT).parts[0] != "Outputs"]
     tid = 0
     trace_only = 0
     for vp in sorted(set(all_traces) | set(outside)):

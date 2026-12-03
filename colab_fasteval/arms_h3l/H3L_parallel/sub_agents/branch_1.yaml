@@ -1,0 +1,7 @@
+name: branch_1
+agent_class: LoopAgent
+max_iterations: 3
+description: fixer 1 edits _c1, gate 1 judges it; a rejected attempt is undone and retried with a fresh context (max 3)
+sub_agents:
+  - config_path: fixer_c1.yaml
+  - config_path: gate_c1.yaml

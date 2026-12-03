@@ -1,11 +1,13 @@
 """Virtual file system over the repo AND tar archives, so archived runs (e.g. the 31B ca5 results.tar.gz files) are
 ingested like normal directories. A virtual path (vpath) is a repo-relative posix path; archive members are
 '<archive relpath>!/<member path>'."""
+import os
 import re
 import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+SCOPED = bool(os.environ.get("ATTEMPTDB_SCOPED"))  # append mode: only the VFS roots, no repo-wide scans
 SKIP = re.compile(r"[\\/](\.git|node_modules|venv|\.venv|site-packages|__pycache__|upstream)[\\/]")
 RESULT_ARCHIVE = re.compile(r"(results|smoke_results)\.tar(\.gz)?$|ab_logs\.tar\.gz$")
 

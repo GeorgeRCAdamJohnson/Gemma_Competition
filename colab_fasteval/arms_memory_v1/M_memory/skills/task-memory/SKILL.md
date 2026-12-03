@@ -1,0 +1,26 @@
+---
+name: task-memory
+description: Recalls this task's saved candidate patches, observed gate feedback, and actual workspace state after rollback. Feedback is evidence, not correctness ground truth.
+---
+On EVERY fixer invocation, including the first, call `run_skill_script` with
+`skill_name="task-memory"`, `file_path="scripts/memory.py"`,
+`args={"action": "recall"}` before investigating or editing.
+
+The gate automatically checkpoints candidates BEFORE rollback and records the
+workspace AFTER rollback/restoration. State lives in this task's Git metadata,
+not in the submitted patch. No state is shared between repositories.
+
+Recall reports patch previews, immutable candidate IDs/hashes, gate observations,
+and which candidates exactly match the current workspace. Previews may be
+truncated; `args={"action": "show", "candidate": 1}` reads a saved patch.
+Read the relevant current source span before editing; a saved patch is NOT
+necessarily applied. Recall is not permission to restore or submit it blindly.
+
+A gate rejection is not proof the requested fix is wrong. Compare its reported
+test expectation with the task's exact contract. Preserve that distinction.
+Gate acceptance is also not a hidden-test success.
+
+Optional: before a long investigation, save a short evidence note using
+`args={"action": "note", "note": "Contract: ... Target: ... Observed: ... Uncertain: ..."}`.
+Notes are hypotheses from the agent, not verified labels. Do not spend extra
+calls writing notes when the edit budget is low.

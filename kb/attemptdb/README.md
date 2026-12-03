@@ -67,3 +67,8 @@ SELECT * FROM repeated_experiments;
 - `model` comes from a trace's `model_name` (LoRA runs show the adapter alias) or the path (`model_basis='path'`).
 - 951+ attempts have no parseable arm (single-arm runs); 20/34 registered roles map to an on-disk bundle.
 - `n_iterations`/`n_retry_msgs` count verifier segments and RETRY messages; the LoopAgent may phrase retries differently.
+
+## Updating (append)
+`python kb/attemptdb/build.py` appends new or changed result folders (see `append.py`; ~2-3 min). `--full` rebuilds
+from scratch (~13 min) and re-records folder signatures. `python kb/attemptdb/append.py --force Outputs/<dir>` re-ingests
+one folder. Always run `python kb/attemptdb/verify.py` afterwards.

@@ -66,53 +66,65 @@ def notebook_text(raw):
     return "\n".join(out)
 
 
+def candidate(p):
+    """(rel, kind, size) if the crawl indexes this file, else None."""
+    if not p.is_file() or SKIP.search(str(p)):
+        return None
+    rel = p.relative_to(ROOT).as_posix()
+    if rel.startswith(("kb/attempts.sqlite", ".git/")) or rel == "GEMMA_EXPERIMENT_LOG.md":
+        return None
+    k = kind_of(rel)
+    if not k or (k in ("run_log", "result_json", "code", "doc") and PER_TASK.search("/" + rel)):
+        return None
+    size = p.stat().st_size
+    if size > 50_000_000:
+        return None
+    return rel, k, size
+
+
+def index_one(db, p, rel, k, size):
+    raw = p.read_bytes()
+    text = notebook_text(raw) if k == "notebook" else raw.decode("utf-8", "replace")
+    exp = rel.split("/")[1] if rel.startswith("Outputs/") and rel.count("/") >= 2 else None
+    title = None
+    if k == "kernel_metadata":
+        try:
+            m = json.loads(raw)
+            title = m.get("title")
+            db.execute("INSERT OR REPLACE INTO kernels VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", (
+                rel, m.get("id"), m.get("title"), m.get("code_file"), m.get("kernel_type"),
+                int(bool(m.get("is_private"))), int(bool(m.get("enable_gpu"))), int(bool(m.get("enable_internet"))),
+                m.get("machine_shape") or m.get("accelerator"), json.dumps(m.get("dataset_sources") or []),
+                json.dumps(m.get("competition_sources") or []), json.dumps(m.get("kernel_sources") or []),
+                json.dumps(m.get("model_sources") or [])))
+        except Exception:
+            pass
+    if k == "adapter_config":
+        try:
+            c = json.loads(raw)
+            w = next((x for x in (p.parent / "adapter_model.safetensors", p.parent / "adapter_model.bin") if x.exists()), None)
+            db.execute("INSERT OR REPLACE INTO adapters VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", (
+                rel, exp, c.get("r"), c.get("lora_alpha"), c.get("lora_dropout"),
+                json.dumps(c.get("target_modules")), c.get("base_model_name_or_path"), c.get("task_type"),
+                w.relative_to(ROOT).as_posix() if w else None, w.stat().st_size if w else None,
+                hashlib.sha256(w.read_bytes()).hexdigest() if w else None, raw.decode("utf-8", "replace")[:20000]))
+        except Exception:
+            pass
+    cur = db.execute("INSERT INTO documents (path, kind, exp, bytes, mtime, sha256, title, text) VALUES (?,?,?,?,?,?,?,?)",
+                     (rel, k, exp, size, time.strftime("%Y-%m-%d %H:%M", time.gmtime(p.stat().st_mtime)),
+                      hashlib.sha256(raw).hexdigest(), title, text[:MAXTXT]))
+    db.execute("INSERT INTO documents_fts (rowid, path, kind, text) VALUES (?,?,?,?)",
+               (cur.lastrowid, rel, k, text[:MAXTXT]))
+
+
 def run(db, vfs):
     db.executescript(SCHEMA)
     n = 0
     for p in sorted(ROOT.rglob("*")):
-        if not p.is_file() or SKIP.search(str(p)):
+        c = candidate(p)
+        if c is None:
             continue
-        rel = p.relative_to(ROOT).as_posix()
-        if rel.startswith(("kb/attempts.sqlite", ".git/")) or rel == "GEMMA_EXPERIMENT_LOG.md":
-            continue
-        k = kind_of(rel)
-        if not k or (k in ("run_log", "result_json", "code", "doc") and PER_TASK.search("/" + rel)):
-            continue
-        size = p.stat().st_size
-        if size > 50_000_000:
-            continue
-        raw = p.read_bytes()
-        text = notebook_text(raw) if k == "notebook" else raw.decode("utf-8", "replace")
-        exp = rel.split("/")[1] if rel.startswith("Outputs/") and rel.count("/") >= 2 else None
-        title = None
-        if k == "kernel_metadata":
-            try:
-                m = json.loads(raw)
-                title = m.get("title")
-                db.execute("INSERT OR REPLACE INTO kernels VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", (
-                    rel, m.get("id"), m.get("title"), m.get("code_file"), m.get("kernel_type"),
-                    int(bool(m.get("is_private"))), int(bool(m.get("enable_gpu"))), int(bool(m.get("enable_internet"))),
-                    m.get("machine_shape") or m.get("accelerator"), json.dumps(m.get("dataset_sources") or []),
-                    json.dumps(m.get("competition_sources") or []), json.dumps(m.get("kernel_sources") or []),
-                    json.dumps(m.get("model_sources") or [])))
-            except Exception:
-                pass
-        if k == "adapter_config":
-            try:
-                c = json.loads(raw)
-                w = next((x for x in (p.parent / "adapter_model.safetensors", p.parent / "adapter_model.bin") if x.exists()), None)
-                db.execute("INSERT OR REPLACE INTO adapters VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", (
-                    rel, exp, c.get("r"), c.get("lora_alpha"), c.get("lora_dropout"),
-                    json.dumps(c.get("target_modules")), c.get("base_model_name_or_path"), c.get("task_type"),
-                    w.relative_to(ROOT).as_posix() if w else None, w.stat().st_size if w else None,
-                    hashlib.sha256(w.read_bytes()).hexdigest() if w else None, raw.decode("utf-8", "replace")[:20000]))
-            except Exception:
-                pass
-        cur = db.execute("INSERT INTO documents (path, kind, exp, bytes, mtime, sha256, title, text) VALUES (?,?,?,?,?,?,?,?)",
-                         (rel, k, exp, size, time.strftime("%Y-%m-%d %H:%M", time.gmtime(p.stat().st_mtime)),
-                          hashlib.sha256(raw).hexdigest(), title, text[:MAXTXT]))
-        db.execute("INSERT INTO documents_fts (rowid, path, kind, text) VALUES (?,?,?,?)",
-                   (cur.lastrowid, rel, k, text[:MAXTXT]))
+        index_one(db, p, *c)
         n += 1
     kinds = db.execute("SELECT kind, COUNT(*) FROM documents GROUP BY kind ORDER BY 2 DESC").fetchall()
     print(f"    {n} documents: {dict(kinds)}", flush=True)

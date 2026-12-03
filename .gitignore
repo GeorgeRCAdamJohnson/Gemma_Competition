@@ -56,7 +56,19 @@ train/*
 !train/colab_evidence_to_edit_pilot.py
 !train/colab_evidence_to_edit_pilot.ipynb
 !train/build_colab_evidence_to_edit_notebook.py
+!train/colab_repair_length_probe.py
+!train/build_colab_repair_length_probe.py
+!train/chunked_repair_loss_v1.py
+!train/long_context_repair_engine_v1.py
+!train/colab_repair_length_probe_v3.py
+!train/build_colab_repair_length_probe_v3.py
+!train/colab_repair_length_probe_v3.ipynb
 !train/build_colab_repair_decisions.py
+!train/MULTIFLAW_LORA_SPEC.md
+!train/multiflaw_lora_trainer_v1.py
+!train/build_colab_multiflaw_notebook.py
+!train/colab_e4b_multiflaw_lora.ipynb
+!train/_test_multiflaw_trainer_mock.py
 !train/colab_repair_decisions.py
 !train/colab_repair_decisions_v1.ipynb
 !train/colab_repair_decisions_v1_visible.ipynb
@@ -65,15 +77,21 @@ train/*
 !train/triage_public_repairs.py
 !train/rank_repair_hunks.py
 !train/multistep_replay_validation.py
+!train/reconcile_reserved_source_benchmark_metadata.py
+!train/preflight_validation_source_reservation_20261124.py
 !train/workspace_snapshot.py
 !train/requirements_packed_memory.txt
 !train/tests/
 train/tests/*
 !train/tests/test_packed_memory_lora.py
+!train/tests/test_colab_repair_length_probe_v3.py
+!train/tests/test_long_context_repair_engine_v1.py
 !train/tests/test_colab_tool_lora.py
 !train/tests/test_kaggle_evidence_to_edit.py
 !train/tests/test_rank_repair_hunks.py
 !train/tests/test_multistep_replay_validation.py
+!train/tests/test_reconcile_reserved_source_benchmark_metadata.py
+!train/tests/test_preflight_validation_source_reservation_20261124.py
 !train/tests/test_workspace_snapshot.py
 !train/data/
 train/data/*
@@ -116,3 +134,20 @@ competitor_probe/lb022/ayush04barai__lora-step-2/output/
 
 colab_fasteval/_ca5lora_inputs.tar
 colab_fasteval/arms_31b_ca5lora/G_ca5_ayush/adapters/
+
+# ---- local-only: chats, crash dumps, run inputs, packed bundles, competition data (2026-12-03) ----
+.vscode/
+colab_fasteval/Chat_History
+colab_fasteval/*.tar
+hs_err_pid*.log
+replay_pid*.log
+/*.log
+kb/*.sqlite-shm
+kb/*.sqlite-wal
+kb/_build_*.txt
+kaggle_pkg/push_*/
+kaggle_pkg/upload_*/
+/tasks.jsonl
+results/
+train/data/
+Write-up/* - Copy.png

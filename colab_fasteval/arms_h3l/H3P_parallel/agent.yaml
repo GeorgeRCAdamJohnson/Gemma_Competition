@@ -1,0 +1,7 @@
+# model: gemma-4-e4b-it-qat-w4a16-ct  (every LLM sub-agent; this line also satisfies gpu_ab_run's model check)
+name: agent_e4b_best_of_3_hybrid_prov
+agent_class: SequentialAgent
+description: 3 fixer+gate branches in parallel (copies made by the first edit, no setup agent), then a selector submits one (3)
+sub_agents:
+  - config_path: sub_agents/branches.yaml
+  - config_path: sub_agents/selector.yaml

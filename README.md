@@ -1,9 +1,22 @@
 # Gemma 4 Developer Agent — Competition Work
 
-Declarative-YAML agent for the Kaggle **Gemma 4 Developer Agent** competition: the agent fixes Python
-bugs in hidden repos, scored by hermetic pytest resolution rate on 129 hidden tasks. Fixed model is
-`gemma-4-31b-it-qat-w4a16-ct` (W4A16, served on 4×L4). Submissions are declarative YAML only (agent.yaml,
-prompts, configs, optional LoRA adapters) — no arbitrary Python entrypoint.
+Declarative-YAML agent for the Kaggle **Gemma 4 Developer Agent** competition.
+The scorer runs the submitted agent on hidden tasks; the practice benchmark
+is separate. This repo evaluates both 31B and E4B, with one base model per
+submission. Submissions package agent configuration, prompts, permitted
+skills, and optional LoRA adapters, not an arbitrary Python entrypoint.
+
+## Running experiments: start here
+
+| Workflow | Runbook | Notebook |
+|---|---|---|
+| Kaggle competition evaluation | [Kaggle best practices](docs/KAGGLE_BEST_PRACTICES.md) | [Seed39 evaluation template](notebooks/kaggle-seed39/kaggle-seed39.ipynb) |
+| Colab runtime setup, consent and recovery | [Colab best practices](docs/COLAB_BEST_PRACTICES.md) | [Colab seed pilot template](notebooks/colab-seed-pilot.ipynb) |
+| Experimental E4B LoRA training | [Colab and LoRA best practices](docs/COLAB_BEST_PRACTICES.md) | [Editable long-context Colab notebook](train/colab_e4b_lora_training.ipynb) |
+| LoRA data, training, export and serving checks | [LoRA best practices](docs/LORA_BEST_PRACTICES.md) | [Kaggle seed training pilot](train/kaggle_evidence_to_edit_pilot.ipynb) |
+
+Use the runbooks for procedure; use [HANDOFF.md](HANDOFF.md) and the newest
+[experiment log entries](GEMMA_EXPERIMENT_LOG.md) for what has actually run.
 
 ## What's here
 

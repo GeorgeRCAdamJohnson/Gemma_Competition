@@ -1,0 +1,9 @@
+name: fixer_c4
+model: gemma-4-e4b-it-qat-w4a16-ct
+include_contents: none
+instruction: !include prompts/fixer_c4.md
+tools:
+  - get_status
+skills:
+  - skills/bok-c4
+generate_content_config: !include configs/sampling.yaml

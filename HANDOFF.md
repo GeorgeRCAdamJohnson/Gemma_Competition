@@ -11,6 +11,204 @@ and [LoRA](docs/LORA_BEST_PRACTICES.md) runbooks and the
 carry forward the registration/receipt path, exact slug/version or runtime,
 last verified progress, budget/cleanup status, and the next authorized action.
 
+## Immediate handoff: Colab training notebook, 2026-11-25
+
+The user explicitly wants an **editable, end-to-end Colab notebook they can run
+themselves** to train E4B LoRA now. They stated that GPU budget was already
+approved and prefer Colab. Do not treat the old 4,096-token registration cap
+as a model or competition limit, or present the full evaluation program as a
+technical prerequisite for every experimental training run. Do not claim an
+experimental dataset is the qualified final dataset.
+
+The preceding session produced no notebook or training run. This continuation
+builds [colab_e4b_lora_training.ipynb](train/colab_e4b_lora_training.ipynb)
+and a separate v1 long-context trainer. They have not been run on Colab or
+trained on GPU. At the last read-only Colab check, 106.41 compute units
+remained, usage was 0.00/hour, and there were no active sessions; recheck
+current values and approved limits before a user-run job.
+
+### Assets and established results
+
+- The existing original synthetic dataset is
+  [data.jsonl](Outputs/tool_state_synthetic_3072/data.jsonl), with
+  [manifest](Outputs/tool_state_synthetic_3072/manifest.json) and
+  [tokenization receipt](Outputs/tool_state_synthetic_3072/tokenization_receipt.json).
+  It has 2,048 train, 512 validation and 512 test rows from 12 underlying
+  families, SHA-256
+  `cf79d697c37fd0d2e1005a481ba232e4306f58da151f90458e7d0ce3f1773df9`.
+  It is an engineering curriculum, not evidence of broad repair capability.
+- The prior [p5 training outcome](Outputs/e4b_tool_lora_20261117_p5/outcome.json)
+  records 32 optimizer updates on an L4 using that dataset, native adapter
+  export and checkpoint verification. It did not establish serving parity or
+  repair capability. Its [registration](Outputs/e4b_tool_lora_20261117_p5/registration.json)
+  and existing [trainer](train/packed_memory_lora.py) document the exact
+  model and training settings. The old run's budget applied to that run;
+  verify the current user-authorized limits and actual usage rather than
+  treating its registration as a blanket limit for a new run.
+- The [selected real-source projection](Outputs/selected-training-mechanisms-projection-20261124-v1/)
+  has 81 complete **provisional** records, up to 12,025 full tokens. One is
+  quarantined and eight other Babel records have related-lineage holds.
+  Rights, source/split isolation, admission and final package remain open.
+  It must not be presented as a cleared dataset.
+- A user-reported [Colab length probe](Outputs/colab-exact-length-probe-20261125-v5/user-output-assessment.json)
+  passed one synthetic optimizer update at 12,025 total / 4,668 supervised
+  tokens using checkpointed 512-token loss chunks. The new
+  [long-context trainer](train/long_context_repair_trainer_v1.py) integrates
+  that loss into a separate training entrypoint. It has not been run on Colab;
+  the probe does not establish a real dataset run or a four-example
+  accumulation window.
+
+### Notebook and dataset work requested
+
+1. Provide a user-run, editable notebook with explicit dataset/model paths,
+   training settings, GPU and budget checks, visible progress, checkpoints,
+   saved adapter and a clear completion/failure receipt. Preserve existing
+   frozen runs and do not silently relabel provisional data as qualified.
+2. Reuse the prior verified E4B training path where applicable. For longer
+   complete records, integrate and test a separate long-context entrypoint;
+   preserve complete inputs and masked-label behavior instead of truncating
+   them to the historical 4,096 setting. Validate on real selected inputs
+   only when they are appropriate for the intended run.
+3. In parallel, expand original executable repair cases, using local models
+   for candidate solutions where useful and testing generated fixes. Count
+   genuinely independent mechanisms, not parameter variants. Preserve
+   separate held-out evaluation and report measured accepted yield.
+4. The user's previously requested final target remains 80 independent TRAIN,
+   20 validation and 60 sealed-decision families, including eight decision
+   groups and 30 same-location decisions. Keep licensing, source isolation,
+   contamination checks and held-out custody; record the actual counts and
+   distinguish the final benchmark-quality dataset from experimental runs.
+
+The user explicitly asked for this handoff so another assistant can take
+over. Do not present a notebook or GPU run as completed until its actual
+artifacts and execution receipts exist.
+
+## Current dataset handoff: 2026-11-25 UTC
+
+This section supersedes older dataset-readiness and active-worker claims below.
+The user wants the actual training dataset finished, not another small pilot:
+**80 independent TRAIN families, 20 validation families, 60 sealed-decision
+families, eight independent decision groups, and 30 same-location decisions**.
+Keep licensing, source and split isolation, replay, oracle, and frozen harness
+requirements. Report actual qualified counts rather than projected counts.
+The user requested parallel GCP CPU work and multiple agents.
+
+### Verified state
+
+- **Fully qualified TRAIN / validation / decision: 0 / 0 / 0.**
+- The immutable [selected projection](Outputs/selected-training-mechanisms-projection-20261124-v1/)
+  contains 81 complete provisional TRAIN records and 43,262 supervised
+  tokens. `babel-1132` is quarantined because its pinned benchmark identifier
+  and parent revision matched; that is not proof of an identical gold patch.
+  At most 80 selected records remain provisional, with no clean admitted
+  80-row dataset issued. Eight other Babel records have an unresolved
+  related-lineage hold-scope question; do not treat them as cleared.
+- Renewed validation produced four replay passes from 11 attempts and four
+  native records with passing length assessments, but all four final runtime
+  integrity checks failed. **Zero complete verified validation histories**
+  resulted. An evaluation capture inventory fix passed 16 focused tests;
+  none of the private failures has been rerun or promoted.
+- An earlier Munch/Bunch decision family passed replay, native capture, and
+  token checks, but was not admitted. No new decision family was qualified.
+  Source certificates and metadata checks alone are not case qualification.
+- The previous four GCP workers and their disks were deleted and their absence
+  verified in the [retirement receipt](Outputs/gcp-corpus-cleanup-20261124-v4/batch-retirement.json).
+  A fresh validation-role `e2-highmem-4` VM then passed the public host-temp
+  lifecycle probe and the exact frozen-image restriction/dependency probe;
+  no source or candidate was acquired. Its VM and disk were deleted and exact
+  absence verified. See the [preflight receipt](Outputs/gcp-public-preflight-20261125-v2/preflight-receipt.json)
+  and [cleanup receipt](Outputs/gcp-public-preflight-20261125-v2/cleanup-verification.json).
+- The fail-closed validation source-acquisition preflight for Isodate,
+  pyproject-hooks, Sniffio, and Referencing returned **0/4 passed**; all four
+  source metadata records still say `eligible=false`, and the full-gate
+  qualification register is absent. It read no candidate/issue/answer data and
+  itself acquired nothing. Under the separate staged source-first path, after
+  the exact Isodate certificate and approval revalidated and the user gave
+  Isodate-only GO, one validation-role VM fetched only the pinned public
+  repository. No candidate issue/PR, recipe, answer, preparation, replay, or
+  training data was acquired. The private checkout and raw receipt were not
+  exported; the VM and disk were deleted. See the
+  [blocked assessment](Outputs/validation-source-acquisition-preflight-20261125-v2/assessment.json)
+  and [answer-free acquisition summary](Outputs/gcp-isolated-evaluation-acquisition-bundle-20261125-v1/source-acquisition-summary.json).
+- `gcloud version` worked locally. Docker's server responded and the exact
+  frozen replay image
+  `sha256:cfde067afd9ceac278e5d8e4955ed91a30a80e84ca2729fc995edffb91d9c816`
+  was present locally. The isolated replay and capture regression tests
+  passed **33/33** locally; these are not a live VM or private-data replay.
+
+### Authorization and custody
+
+- The user approved another batch of **up to four CPU workers, at most two
+  hours each**, conditional on a successful public isolated-execution
+  preflight, with worker and disk cleanup afterward. The
+  [approval](Outputs/gcp-cpu-restart-authorization-20261125-v1/approval.json)
+  records the prior estimate of about $3 compute plus disk and network; actual
+  charges may differ. The preflight condition is now satisfied by one
+  validation-role CPU VM, which was retired after the probe.
+- This approval does **not** authorize GPU use, optimizer updates, model
+  training, or eligibility/sealing. Source-stage approval and source guards
+  remain separate. The proposed decision reservation v6 is not activated.
+  The Isodate parent GO is narrowly recorded for fetching its pinned public
+  repository; it is not candidate-specific acquisition or qualification.
+  Do not acquire candidate issues/PRs, prepare, replay, or train until the
+  applicable full source gates and role-bound authorization are active.
+- Keep held-out source, recipes, answers, and raw receipts inside the
+  dedicated evaluation environment. Persist private evidence encrypted in
+  the existing protected custody location; only answer-free results may
+  return to the TRAIN/controller context. The prior validation ciphertext
+  was hash-verified without parent-side decryption.
+
+### Long-context status
+
+- The original registered trainer cap is 4,096 tokens, but all 81 selected
+  records exceed it; their full lengths range from 4,528 to 12,025 tokens.
+  This is a project cap, not an asserted model or competition limit. The user
+  authorized proceeding with a larger-context path.
+- The [user-reported Colab result](Outputs/colab-exact-length-probe-20261125-v5/user-output-assessment.json)
+  passed one **synthetic**, single-example optimizer step at 12,025 full /
+  7,357 prefix / 4,668 target tokens, using checkpointed 512-token loss
+  chunks. This is not a dataset qualification, a four-example accumulation
+  test, dataset training, or serving validation. Drive receipts and runtime
+  disconnection were not independently verified.
+- [Long-context engine](train/long_context_repair_engine_v1.py) contains
+  development helpers. A separate [v1 trainer](train/long_context_repair_trainer_v1.py)
+  and inspect-first [Colab notebook](train/colab_e4b_lora_training.ipynb) now
+  integrate the chunked loss without altering the frozen trainer. They are
+  locally tested but not run or registered as a GPU experiment; a user must
+  recheck and enter the current budget/approval values before running.
+  The notebook accepts packed-memory tool-state JSONL with a hash-matching
+  manifest, not the selected real-source projection's different format. It
+  does not bypass corpus attestations or qualify provisional records.
+
+### Concrete next work
+
+1. Complete and record the full source-group gates for at least one reserved
+   validation group, including source lineage, revision/license, benchmark,
+   prior exposure, and semantic distinctness. The current validation
+   acquisition preflight remains blocked for all four groups at
+   `eligible=false`. Isodate's staged acquisition fetched only the pinned
+   public repository; it did not acquire candidate issues/PRs or qualify any
+   case. Independently review the remaining evidence and activate the
+   applicable candidate-specific authorization before proceeding. The public
+   VM preflight and source-stage certificate are not source eligibility.
+2. Produce and qualify the missing validation and decision families in
+   isolated lanes. The [source status](Outputs/evaluation-v4-source-broker/source-status-v2.json)
+   and [certificate revalidation](Outputs/evaluation-source-certificate-revalidation-20261125-v1/assessment.json)
+   describe source-stage evidence, not permission to assume v6 activation,
+   admission, or family counts. Venusian's modified-file notice requirements
+   remain unresolved for actual use.
+3. Advance TRAIN admission and genuine replacement candidates without
+   weakening the source or oracle gates. The
+   [candidate ledger](Outputs/training-candidate-admission-ledger-20261125-v5/integration.json)
+   and [priority-family matrix](Outputs/priority-train-rights-admission-20261125-v1/admission-matrix.json)
+   record current evidence and remaining rights, isolation, overlap and
+   packaging questions. The matrix's 4,096-token observations describe the
+   old registration; they do not reverse the user's larger-context decision.
+4. Preserve the existing worktree and immutable receipts. The user has now
+   explicitly requested GPU training; see the immediate handoff above for
+   the current authorization and notebook request. Once the dataset work is finished, validate the previously
+   requested [Kaggle discussion](https://www.kaggle.com/competitions/gemma-4-developer-agent/discussion/760595).
+
 ## Update 2026-11-22: intel DB, slots validation, swing dossier
 
 - **Final submissions selected by the user:** 31B ca5 0.20 (57760641) and E4B repair-decisions v1 0.08 (draws

@@ -1,0 +1,8 @@
+{
+  "arms": "arms_gate_compare",
+  "out": "/content/gate_compare",
+  "tag": "e4b_gate_startup_ab_20261113",
+  "rounds": 8,
+  "round_from": 1,
+  "deadline_h": 8.0
+}

@@ -1,0 +1,34 @@
+{
+  "mechanism": "task-state-memory-v1",
+  "protocol_revision": 2,
+  "recall_representation": "change-first-v1",
+  "baseline_files": {
+    "agent.yaml": "a10e6e0641ca2a03c2fe504146849479ad06e20714e7657fd0daa6e45378d08d",
+    "eval_config.yaml": "dcbe03b51fa5315b03657f94fc7dffcc2496f728a505dd794c567918e2cc94e7",
+    "skills/submit-gate/scripts/check.py": "12a954e1e9d2ed3c4c821bc29cc74dd5065c7ce974878cb5c514e4de9dd34d7a",
+    "skills/submit-gate/SKILL.md": "6abe136bf5267169d93aa725294ef4e57952bad33714badaf236b785a92aff5c",
+    "sub_agents/configs/sampling.yaml": "a49dbd3aab942f75530114279a0094584e78ef0cb1d5a907cde17a4c858cfd3d",
+    "sub_agents/fixer.yaml": "4dd445e8a31d2801b0462a8e26fc8363be0d66539b337ca45a3823f3e0c7c01a",
+    "sub_agents/prompts/fixer.md": "d40f144525bf377be5d889ed6ff0448174e3a73fd515db3936d1082a3395fe65",
+    "sub_agents/prompts/verifier.md": "0d7c72abae493b033683ab6fcb08a0d93a570cf1cc9f3a9d2e23aeadf1a447a2",
+    "sub_agents/verifier.yaml": "e6f21e3236ece4993407b538442d4eaf982d96c7fcc5c5e4e805bb4ad2d4a859"
+  },
+  "memory_files": {
+    "agent.yaml": "a10e6e0641ca2a03c2fe504146849479ad06e20714e7657fd0daa6e45378d08d",
+    "eval_config.yaml": "dcbe03b51fa5315b03657f94fc7dffcc2496f728a505dd794c567918e2cc94e7",
+    "skills/submit-gate/scripts/check.py": "9f58f4c3c982c8a203dffe8160d10f32bf42397a352913a5e9baf15848e9a3be",
+    "skills/submit-gate/scripts/memory.py": "331f5f8a5357d823596798cf534d00739fb243609e7575bd62650bc42b99ab91",
+    "skills/submit-gate/SKILL.md": "6abe136bf5267169d93aa725294ef4e57952bad33714badaf236b785a92aff5c",
+    "skills/task-memory/scripts/memory.py": "331f5f8a5357d823596798cf534d00739fb243609e7575bd62650bc42b99ab91",
+    "skills/task-memory/SKILL.md": "9b28273452adc88f1477b4231b67301668358381c48924ec932972ab620c5239",
+    "sub_agents/configs/sampling.yaml": "a49dbd3aab942f75530114279a0094584e78ef0cb1d5a907cde17a4c858cfd3d",
+    "sub_agents/fixer.yaml": "22f0825482b5950b809e415b345b72986aa8cc24ba424cd02028b748e38af4ca",
+    "sub_agents/prompts/fixer.md": "f6d5a8841469cc05aa4c42f0b47537a0904c1657cec59b878aec92dc12aa171e",
+    "sub_agents/prompts/verifier.md": "0d7c72abae493b033683ab6fcb08a0d93a570cf1cc9f3a9d2e23aeadf1a447a2",
+    "sub_agents/verifier.yaml": "e6f21e3236ece4993407b538442d4eaf982d96c7fcc5c5e4e805bb4ad2d4a859"
+  },
+  "skill_files": {
+    "scripts/memory.py": "331f5f8a5357d823596798cf534d00739fb243609e7575bd62650bc42b99ab91",
+    "SKILL.md": "9b28273452adc88f1477b4231b67301668358381c48924ec932972ab620c5239"
+  }
+}

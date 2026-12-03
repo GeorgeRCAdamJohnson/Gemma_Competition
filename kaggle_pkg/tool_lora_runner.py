@@ -75,7 +75,93 @@ def request(base_url, endpoint, body=None):
         return json.load(response)
 
 
+
+LORA_PROBE_VARIANTS = {0: [], 1: ["--no-enable-prefix-caching"], 2: ["--enforce-eager"],
+                       3: ["--no-enable-prefix-caching", "--enforce-eager"]}
+
+
+def lora_probe(servers, adapter_name, work):
+    """For each lane: (1) sequential idle: 24 prompts (12 short, 12 long with a shared ~1.5k-token prefix), each sent
+    base, adapter, adapter, base at temperature 0 with first-token top-5 logprobs; (2) concurrent: 3 waves of 12
+    simultaneous requests (6 base + 6 adapter, shuffled) on the long prompts. An adapter response is 'applied' when
+    its max top-token logprob gap to the same prompt's base response exceeds 1e-3; 'reproducible' when the two
+    sequential adapter responses agree exactly."""
+    rng = random.Random(0)
+    prefix = ("You are reviewing a Python repository. " + " ".join(
+        f"Module m{i} defines helper h{i}(x) that returns x plus {i} and is imported by the router." for i in range(120)))
+    shorts = [f"Fix the bug number {i}: the function returns None instead of" for i in range(12)]
+    longs = [prefix + f" Task {i}: the parser drops the header named field_{i}. The faulty file is" for i in range(12)]
+
+    def ask(server, model, prompt):
+        r = request(server.base_url, "/completions", {"model": model, "prompt": prompt, "temperature": 0,
+                                                        "seed": 0, "max_tokens": 1, "logprobs": 5})
+        return r["choices"][0]["logprobs"]["top_logprobs"][0]
+
+    def gap(a, b):
+        common = set(a) & set(b)
+        g = max((abs(a[t] - b[t]) for t in common), default=0.0)
+        return max(g, 1.0) if set(a) != set(b) else g
+
+    out = {}
+
+    def lane(gpu):
+        server = servers[gpu]
+        seq = []
+        for kind, prompts in (("short", shorts), ("long", longs)):
+            for pr in prompts:
+                b1 = ask(server, MODEL, pr)
+                a1 = ask(server, adapter_name, pr)
+                a2 = ask(server, adapter_name, pr)
+                b2 = ask(server, MODEL, pr)
+                seq.append({"kind": kind, "base_repro": b1 == b2, "adapter_repro": a1 == a2,
+                            "gap1": gap(a1, b1), "gap2": gap(a2, b1)})
+        base_ref = {pr: ask(server, MODEL, pr) for pr in longs}
+        conc = []
+        for wave in range(3):
+            jobs = [(MODEL, pr) for pr in rng.sample(longs, 6)] + [(adapter_name, pr) for pr in rng.sample(longs, 6)]
+            rng.shuffle(jobs)
+            with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+                res = list(pool.map(lambda j: (j, ask(server, *j)), jobs))
+            for (model, pr), lp in res:
+                conc.append({"wave": wave, "model": "adapter" if model == adapter_name else "base",
+                             "gap_to_base": gap(lp, base_ref[pr])})
+        applied = [g for x in seq for g in (x["gap1"], x["gap2"])]
+        ca = [x["gap_to_base"] for x in conc if x["model"] == "adapter"]
+        cb = [x["gap_to_base"] for x in conc if x["model"] == "base"]
+        out[gpu] = {
+            "variant": LORA_PROBE_VARIANTS[gpu],
+            "sequential": {"adapter_requests": len(applied), "applied": sum(g > 1e-3 for g in applied),
+                           "adapter_repro": sum(x["adapter_repro"] for x in seq), "base_repro": sum(x["base_repro"] for x in seq),
+                           "n_prompts": len(seq),
+                           "not_applied_by_kind": {k: sum((x["gap1"] <= 1e-3) + (x["gap2"] <= 1e-3) for x in seq if x["kind"] == k)
+                                                   for k in ("short", "long")},
+                           "median_gap": sorted(applied)[len(applied) // 2]},
+            "concurrent": {"adapter_requests": len(ca), "applied": sum(g > 1e-3 for g in ca),
+                           "base_requests": len(cb), "base_matching_ref": sum(g <= 1e-3 for g in cb)},
+            "raw_sequential": seq, "raw_concurrent": conc}
+        print("LORA_PROBE", gpu, json.dumps({k: v for k, v in out[gpu].items() if not k.startswith("raw")}), flush=True)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(lane, range(4)))
+    save(work / "lora_probe.json", out)
+    return out
+
+REPEAT_TOLERANCE = 1e-2   # repeat requests must agree this closely (LoRA numerics are not bitwise-deterministic)
+APPLIED_THRESHOLD = 1e-3  # an adapter response closer than this to base counts as served without the adapter
+GATE_ATTEMPTS = 3         # warm-up, then up to this many base/base/adapter/adapter sequences per lane
+ADAPTER_MONITOR_SECONDS = 900  # adapter_guard: in-run check of every lane every 15 minutes
+
+
+def _logprob_gap(a, b):
+    common = set(a) & set(b)
+    gap = max((abs(a[token] - b[token]) for token in common), default=0.0)
+    return max(gap, 1.0) if set(a) != set(b) else gap
+
+
 def logprob_effect(responses, *, adapter_name=ADAPTER):
+    """Check one base, base, adapter, adapter sequence. Repeats must agree within REPEAT_TOLERANCE (exact equality
+    failed on ep4 because LoRA numerics are not bitwise repeatable), and BOTH adapter responses must differ from base by
+    more than APPLIED_THRESHOLD, so a request served without the adapter still fails the gate."""
     if [response["model"] for response in responses] != [MODEL, MODEL, adapter_name, adapter_name]:
         raise ValueError("Require two base and two adapter responses in request order")
     distributions = []
@@ -85,14 +171,18 @@ def logprob_effect(responses, *, adapter_name=ADAPTER):
             raise ValueError("Missing or nonfinite first-token logprobs")
         distributions.append(values)
     base, base_repeat, adapter, adapter_repeat = distributions
-    if base != base_repeat or adapter != adapter_repeat:
-        raise ValueError("Repeated deterministic logprob requests were not reproducible")
+    base_gap, adapter_gap = _logprob_gap(base, base_repeat), _logprob_gap(adapter, adapter_repeat)
+    effects = [_logprob_gap(adapter, base), _logprob_gap(adapter_repeat, base)]
+    if min(effects) <= APPLIED_THRESHOLD:
+        raise ValueError(f"Adapter response matched base (effects {effects}); adapter not applied")
+    if base_gap > REPEAT_TOLERANCE or adapter_gap > REPEAT_TOLERANCE:
+        raise ValueError(f"Repeated deterministic logprob requests were not reproducible "
+                         f"(base gap {base_gap}, adapter gap {adapter_gap}, tolerance {REPEAT_TOLERANCE})")
     common = set(base) & set(adapter)
     delta = max((abs(base[token] - adapter[token]) for token in common), default=0.0)
-    if set(base) == set(adapter) and delta <= 1e-6:
-        raise ValueError("No measurable adapter-on/off logprob effect")
-    return {"repeatable": True, "max_shared_token_logprob_delta": delta,
-            "top_token_sets_differ": set(base) != set(adapter)}
+    return {"repeatable": True, "repeat_tolerance": REPEAT_TOLERANCE, "base_repeat_gap": base_gap,
+            "adapter_repeat_gap": adapter_gap, "adapter_effects": effects,
+            "max_shared_token_logprob_delta": delta, "top_token_sets_differ": set(base) != set(adapter)}
 
 
 def probe_context_window(base_url, token_id, context_length, receipt):
@@ -404,6 +494,74 @@ def summarize_slots(task_ids, records, rounds):
     }
 
 
+PROMPT_ARMS = ("control", "rule")
+
+
+def prompt_jobs(task_ids, rounds, gpu):
+    """Paired prompt comparison: every round runs every task under both prompts; the two arms of one (task, round)
+    land on different lanes, and round r is fully queued before round r+1."""
+    return [(task, arm, rnd) for rnd in range(1, rounds + 1)
+            for index, task in enumerate(task_ids) for a, arm in enumerate(PROMPT_ARMS)
+            if (2 * index + a + rnd) % 4 == gpu]
+
+
+def summarize_prompt_compare(task_ids, records, rounds, base_arms=()):
+    """Per arm and task: verified solves; paired per-task difference (rule - control)."""
+    expected = {(t, arm, r) for t in task_ids for arm in PROMPT_ARMS for r in range(1, rounds + 1)}
+    keys = [(record["id"], record["arm"], record["round"]) for record in records]
+    if len(keys) != len(set(keys)) or not set(keys) <= expected:
+        raise ValueError("Duplicate or unexpected prompt-compare result")
+    started = [record for record in records if not record["status"].startswith("not_started_")]
+    tasks = {}
+    for task in task_ids:
+        entry = {}
+        for arm in PROMPT_ARMS:
+            rows = [r for r in started if r["id"] == task and r["arm"] == arm]
+            solves = sum(verified_solve(r, arm="base" if arm in base_arms else "adapter") for r in rows)
+            entry[arm] = {"attempts": len(rows), "verified_solves": solves,
+                          "overflows": sum("ContextWindow" in str((r.get("result") or {}).get("error") or "")
+                                           for r in rows)}
+        tasks[task] = entry
+    totals = {arm: sum(tasks[t][arm]["verified_solves"] for t in task_ids) for arm in PROMPT_ARMS}
+    return {
+        "experiment": f"paired prompt comparison (control vs order-robust search rule), {len(task_ids)} tasks x "
+                      f"{rounds} rounds x 2 arms, {SWING_SLOTS} slots per lane, workspaces on /tmp",
+        "complete": len(started) == len(expected), "expected_executions": len(expected),
+        "recorded": len(records), "started": len(started), "rounds": rounds,
+        "verified_solves": totals,
+        "routing_violations": sum(bool(record["routing"]["violations"]) for record in started),
+        "tasks": tasks,
+    }
+
+
+def cohort_jobs(task_ids, rounds, gpu):
+    """Single base-fixer arm: each round runs every task once across the four lanes; round r queued before r+1."""
+    return [(task, "base", rnd) for rnd in range(1, rounds + 1)
+            for index, task in enumerate(task_ids) if (index + rnd) % 4 == gpu]
+
+
+def summarize_cohort(task_ids, records, rounds, lora=False):
+    """Per-task verified solves for the single base-fixer arm (verified definition with arm='base')."""
+    expected = {(t, "base", r) for t in task_ids for r in range(1, rounds + 1)}
+    keys = [(record["id"], record["arm"], record["round"]) for record in records]
+    if len(keys) != len(set(keys)) or not set(keys) <= expected:
+        raise ValueError("Duplicate or unexpected cohort-repeat result")
+    started = [record for record in records if not record["status"].startswith("not_started_")]
+    tasks = {t: {"attempts": sum(r["id"] == t for r in started),
+                 "verified_solves": sum(verified_solve(r, arm="adapter" if lora else "base")
+                                       for r in started if r["id"] == t)}
+             for t in task_ids}
+    return {
+        "experiment": f"single {'LoRA' if lora else 'base'}-fixer arm, {len(task_ids)} tasks x {rounds} rounds, "
+                      f"{SWING_SLOTS} slots per lane",
+        "complete": len(started) == len(expected), "expected_executions": len(expected),
+        "recorded": len(records), "started": len(started), "rounds": rounds,
+        "verified_solves": sum(v["verified_solves"] for v in tasks.values()),
+        "routing_violations": sum(bool(record["routing"]["violations"]) for record in started),
+        "tasks": tasks,
+    }
+
+
 def swing_jobs(task_ids, rounds, gpu):
     """Jobs for one lane in the swing repeats. Each round runs every swing task once across the four lanes; a task
     rotates lanes between rounds. Rounds are queued in order so a deadline cut leaves complete early rounds."""
@@ -420,7 +578,7 @@ def wilson(successes, n, z=1.96):
     return [round(centre - half, 4), round(centre + half, 4)]
 
 
-def results_table(records, *, pooled=None):
+def results_table(records, *, pooled=None, adapter_arms=(), base_arms=()):
     """Markdown results table for any run that writes lora_progress records: one row per (arm, task) and a total row
     per arm. Columns: started attempts, verified solves, rate, Wilson 95% interval, overflows, real-graded, mean
     seconds; plus per-round verified solves when an arm has more than one round. `pooled` optionally maps task ->
@@ -440,13 +598,14 @@ def results_table(records, *, pooled=None):
     totals = []
     for arm in arms:
         rows = [r for r in started if r.get("arm", "adapter") == arm]
+        definition = "base" if arm in base_arms else ("adapter" if arm != "base" or arm in adapter_arms else "base")
         groups = {}
         for record in rows:
             groups.setdefault(record["id"], []).append(record)
         for task in sorted(groups) + ["**total**"]:
             group = rows if task == "**total**" else groups[task]
             n = len(group)
-            solves = sum(verified_solve(r, arm="adapter" if arm != "base" else "base") for r in group)
+            solves = sum(verified_solve(r, arm=definition) for r in group)
             interval = wilson(solves, n)
             seconds = [r["seconds"] for r in group if r.get("seconds") is not None]
             cells = [arm, task, str(n), str(solves), pct(solves / n if n else None),
@@ -462,7 +621,7 @@ def results_table(records, *, pooled=None):
         per_round = {}
         for record in rows:
             per_round[record.get("round", 1)] = per_round.get(record.get("round", 1), 0) + verified_solve(
-                record, arm="adapter" if arm != "base" else "base")
+                record, arm=definition)
         if len(per_round) > 1:
             values = list(per_round.values())
             mean = sum(values) / len(values)
@@ -717,7 +876,8 @@ def run(work, agent, tasks, task_ids, snapshots, model_path, prompt, adapters,
         *, control_agent=None, rounds=1, overflow_recovery=False, context_probe_token_id=None,
         recovery_context=65536, repeat_benchmark=False, evidence_seed=False,
         repair_decisions=False, repair_first_round=1, thinking_budget=None, slot_compare=False,
-        swing_repeat=False):
+        swing_repeat=False, prompt_compare=False, cohort_repeat=False, cohort_lora=False, control_no_lora=False, lora_probe_only=False,
+        adapter_guard=False):
     thinking_policies = thinking_plan(rounds, thinking_budget) if thinking_budget is not None else {}
     thinking_compare = bool(thinking_policies)
     if swing_repeat:
@@ -726,8 +886,22 @@ def run(work, agent, tasks, task_ids, snapshots, model_path, prompt, adapters,
                 or len(task_ids) != 39 or len(set(task_ids)) != 39 or not set(SWING_TASKS) <= set(task_ids)):
             raise ValueError(f"Swing repeats require one policy, the Seed39 cohort and 1-{SWING_MAX_ROUNDS} rounds")
         task_ids = [task for task in task_ids if task in SWING_TASKS]
-    # The slots/swing modes share the per-arm/round layout, the repair-decisions adapter and the 32K check.
-    lane_mode = slot_compare or swing_repeat
+    if prompt_compare and (
+            swing_repeat or slot_compare or thinking_compare or repeat_benchmark or evidence_seed
+            or overflow_recovery or repair_decisions or control_agent is None
+            or not 1 <= rounds <= SWING_MAX_ROUNDS or len(task_ids) != len(set(task_ids)) or not task_ids):
+        raise ValueError(f"Prompt comparison requires a control agent, unique tasks and 1-{SWING_MAX_ROUNDS} rounds")
+    if control_no_lora and not prompt_compare:
+        raise ValueError("control_no_lora requires prompt_compare")
+    if cohort_lora and not cohort_repeat:
+        raise ValueError("cohort_lora requires cohort_repeat")
+    if cohort_repeat and (
+            prompt_compare or swing_repeat or slot_compare or thinking_compare or repeat_benchmark or evidence_seed
+            or overflow_recovery or repair_decisions or control_agent is not None
+            or not 1 <= rounds <= SWING_MAX_ROUNDS or len(task_ids) != len(set(task_ids)) or not task_ids):
+        raise ValueError(f"Cohort repeats require one base-fixer policy, unique tasks and 1-{SWING_MAX_ROUNDS} rounds")
+    # The slots/swing/prompt/cohort modes share the per-arm/round layout, the repair-decisions adapter and 32K.
+    lane_mode = slot_compare or swing_repeat or prompt_compare or cohort_repeat
     if slot_compare and (
             thinking_compare or repeat_benchmark or evidence_seed or overflow_recovery or repair_decisions
             or control_agent is not None or not 1 <= rounds <= SLOT_MAX_ROUNDS
@@ -762,6 +936,12 @@ def run(work, agent, tasks, task_ids, snapshots, model_path, prompt, adapters,
     adapter_name = (REPAIR_DECISIONS_ADAPTER if repair_decisions or thinking_compare or lane_mode else
                     EVIDENCE_ADAPTER if evidence_seed else ADAPTER)
     context_length = recovery_context if overflow_recovery else 32768
+    # Serve at the shipped adapters' rank (8 for every earlier run; 16 for the multi-flaw v1 adapter).
+    ranks = [json.loads(p.read_text())["r"] for p in Path(agent).glob("adapters/*/adapter_config.json")]
+    lora_rank = max([8, *ranks])
+    if lora_rank not in (8, 16, 32, 64, 128):
+        raise ValueError(f"Unsupported vLLM LoRA rank {lora_rank}")
+    print("LORA_SERVING_RANK", lora_rank, flush=True)
     from adk_submission import VllmConfig, VllmServer, compile_submission
     from swegemma.cli import _build_cli_model_registry
 
@@ -769,26 +949,36 @@ def run(work, agent, tasks, task_ids, snapshots, model_path, prompt, adapters,
     records = []
     lock = threading.Lock()
     phase = "startup"
+    def make_server(gpu, extra=()):
+        config = VllmConfig(
+            model=str(model_path), port=8000 + gpu, host="127.0.0.1",
+            tool_call_parser="gemma4", reasoning_parser="gemma4",
+            enable_auto_tool_choice=True, enable_lora=True,
+            max_loras=1, max_lora_rank=lora_rank, tensor_parallel_size=1,
+            max_model_len=context_length, gpu_memory_utilization=0.85,
+            dtype="bfloat16", startup_timeout=900,
+            extra_args=["--served-model-name", MODEL, "2"] + (LORA_PROBE_VARIANTS[gpu] if lora_probe_only else [])
+                       + list(extra),
+        )
+        server = VllmServer(config, adapter_manifest=adapters)
+        original_env = server.build_env
+        server.build_env = lambda original=original_env, gpu=gpu: dict(
+            original(), CUDA_VISIBLE_DEVICES=str(gpu))
+        return server
+
     try:
         for gpu in range(4):
-            config = VllmConfig(
-                model=str(model_path), port=8000 + gpu, host="127.0.0.1",
-                tool_call_parser="gemma4", reasoning_parser="gemma4",
-                enable_auto_tool_choice=True, enable_lora=True,
-                max_loras=1, max_lora_rank=8, tensor_parallel_size=1,
-                max_model_len=context_length, gpu_memory_utilization=0.85,
-                dtype="bfloat16", startup_timeout=900,
-                extra_args=["--served-model-name", MODEL, "2"],
-            )
-            server = VllmServer(config, adapter_manifest=adapters)
-            original_env = server.build_env
-            server.build_env = lambda original=original_env, gpu=gpu: dict(
-                original(), CUDA_VISIBLE_DEVICES=str(gpu))
-            servers.append(server)
+            servers.append(make_server(gpu))
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(lambda server: server.start(), servers))
 
         phase = "serving_gates"
+        if lora_probe_only:
+            result = lora_probe(servers, adapter_name, work)
+            print("LORA_PROBE_DONE", json.dumps({g: {"seq": [r["sequential"]["applied"], r["sequential"]["adapter_requests"]],
+                                                     "conc": [r["concurrent"]["applied"], r["concurrent"]["adapter_requests"]],
+                                                     "variant": r["variant"]} for g, r in result.items()}), flush=True)
+            return result
 
         def smoke(gpu):
             server = servers[gpu]
@@ -799,14 +989,26 @@ def run(work, agent, tasks, task_ids, snapshots, model_path, prompt, adapters,
             if (repeat_benchmark or evidence_seed or repair_decisions or thinking_compare or lane_mode) \
                     and models[MODEL].get("max_model_len") != context_length:
                 raise RuntimeError(f"gpu{gpu}: incorrect advertised context for the 32K benchmark")
-            responses = []
-            for name in (MODEL, MODEL, adapter_name, adapter_name):
-                responses.append(request(server.base_url, "/completions", {
+            def complete(name):
+                return request(server.base_url, "/completions", {
                     "model": name, "prompt": prompt, "temperature": 0,
                     "seed": 0, "max_tokens": 8, "logprobs": 5,
-                }))
-            save(work / f"logprob_gpu{gpu}.json", responses)
-            effect = logprob_effect(responses, adapter_name=adapter_name)
+                })
+            # Warm-up: ep4's gate saw an adapter request served as base right after startup (Outputs/_ep4c_err).
+            warmup = [complete(name) for name in (adapter_name, MODEL, adapter_name)]
+            attempts, effect = [], None
+            for _ in range(GATE_ATTEMPTS):
+                responses = [complete(name) for name in (MODEL, MODEL, adapter_name, adapter_name)]
+                try:
+                    effect = logprob_effect(responses, adapter_name=adapter_name)
+                    attempts.append({"responses": responses, "error": None})
+                    break
+                except ValueError as exc:
+                    attempts.append({"responses": responses, "error": str(exc)})
+            save(work / f"logprob_gpu{gpu}.json", {"warmup": warmup, "attempts": attempts})
+            if effect is None:
+                raise ValueError(f"gpu{gpu}: serving gate failed {GATE_ATTEMPTS} times; last: {attempts[-1]['error']}")
+            effect["gate_attempts"] = len(attempts)
             parsed = request(server.base_url, "/chat/completions", {
                 "model": adapter_name, "temperature": 0, "max_tokens": 512,
                 "chat_template_kwargs": {"enable_thinking": False},
@@ -833,9 +1035,68 @@ def run(work, agent, tasks, task_ids, snapshots, model_path, prompt, adapters,
             return {"gpu": gpu, "served_ids": ids, "effect": effect, "native_parser": True,
                     "context_tokens_verified": context_length if context_probe is not None else None}
 
+        def guarded_smoke(gpu):
+            """adapter_guard: if the default server fails the gate, restart that lane with --enforce-eager (no CUDA
+            graphs) and run the gate again; a second failure aborts the run."""
+            try:
+                return dict(smoke(gpu), server_mode="default")
+            except ValueError as first:
+                if not adapter_guard:
+                    raise
+                print("GATE_FAILED_DEFAULT", gpu, str(first), flush=True)
+                os.replace(work / f"logprob_gpu{gpu}.json", work / f"logprob_gpu{gpu}_default.json")
+                if Path(servers[gpu].log_path).is_file():
+                    shutil.copyfile(servers[gpu].log_path, work / f"vllm_gpu{gpu}_default.log")
+                servers[gpu].stop(timeout=60)
+                # vLLM's engine-core child can hold GPU memory briefly after the API server exits; a new server at
+                # gpu_memory_utilization 0.85 would fail to start, so wait for the device to empty (max 180 s).
+                import subprocess
+                for _ in range(36):
+                    used = subprocess.run(["nvidia-smi", "-i", str(gpu), "--query-gpu=memory.used",
+                                           "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout
+                    if used.strip().isdigit() and int(used) < 2000:
+                        break
+                    time.sleep(5)
+                print("GPU_MEMORY_AFTER_STOP", gpu, used.strip(), "MiB", flush=True)
+                servers[gpu] = make_server(gpu, ["--enforce-eager"])
+                servers[gpu].start()
+                result = dict(smoke(gpu), server_mode="enforce_eager", default_gate_error=str(first))
+                print("GATE_PASSED_EAGER", gpu, flush=True)
+                return result
+
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-            gates = list(pool.map(smoke, range(4)))
+            gates = list(pool.map(guarded_smoke, range(4)))
         save(work / "serving_gates.json", {"passed": True, "lanes": gates})
+        print("SERVER_MODES", {g["gpu"]: g["server_mode"] for g in gates}, flush=True)
+
+        monitor_stop = threading.Event()
+        monitor_rows = []
+
+        def adapter_monitor():
+            """Every ADAPTER_MONITOR_SECONDS: one adapter and one base request per lane on the gate prompt, under the
+            live task load. applied = first-token top-5 gap to the paired base response > APPLIED_THRESHOLD (or a
+            different 8-token text). Load changes base logprobs too (probe: 0.07-0.30), so the text check and the
+            base-to-base comparison across lanes are reported with it."""
+            while not monitor_stop.wait(ADAPTER_MONITOR_SECONDS):
+                for gpu, server in enumerate(servers):
+                    try:
+                        pair = [request(server.base_url, "/completions", {
+                            "model": name, "prompt": prompt, "temperature": 0, "seed": 0,
+                            "max_tokens": 8, "logprobs": 5}) for name in (adapter_name, MODEL)]
+                        a, b = (p["choices"][0] for p in pair)
+                        g = _logprob_gap(a["logprobs"]["top_logprobs"][0], b["logprobs"]["top_logprobs"][0])
+                        row = {"t": round(time.time()), "gpu": gpu, "gap": g, "applied": g > APPLIED_THRESHOLD,
+                               "text_differs": a["text"] != b["text"], "adapter_text": a["text"], "base_text": b["text"]}
+                    except Exception as error:  # noqa: BLE001 - monitoring must never stop the run
+                        row = {"t": round(time.time()), "gpu": gpu, "error": repr(error)}
+                    monitor_rows.append(row)
+                    print("ADAPTER_MONITOR", json.dumps({k: v for k, v in row.items() if not k.endswith("_text")}),
+                          flush=True)
+                save(work / "adapter_monitor.json", monitor_rows)
+
+        monitor = threading.Thread(target=adapter_monitor, daemon=True) if adapter_guard else None
+        if monitor is not None:
+            monitor.start()
         # Use the same CLI model registry/resolver as the existing isolated eval workflow.
         def stub(name):
             def function():
@@ -855,12 +1116,18 @@ def run(work, agent, tasks, task_ids, snapshots, model_path, prompt, adapters,
             policies = {arm: agent for arm in SLOT_ARMS}  # identical policy; only slots per lane differ
         if swing_repeat:
             policies = {"swing": agent}
+        if prompt_compare:
+            policies = {"control": control_agent, "rule": agent}
+        if cohort_repeat:
+            policies = {"base": agent}  # cohort_lora: fixer on the adapter; else base model, adapter served, unused
         for arm, path in policies.items():
             registry = _build_cli_model_registry(path)
             compiled = compile_submission(path, {name: stub(name) for name in tool_names},
                                           registry, adapter_manifest=adapters)
             actual = {child.name: child.model.model for child in compiled.sub_agents}
-            expected_fixer = adapter_name if thinking_compare or lane_mode or arm == "adapter" else MODEL
+            expected_fixer = (MODEL if (control_no_lora and arm == "control") else
+                              (adapter_name if cohort_lora else MODEL) if cohort_repeat else
+                              adapter_name if thinking_compare or lane_mode or arm == "adapter" else MODEL)
             if actual != {"fixer": f"openai/{expected_fixer}", "verifier": f"openai/{MODEL}"}:
                 raise RuntimeError(f"Incorrect compiled {arm} roles: {actual}")
             routes[arm] = actual
@@ -872,7 +1139,9 @@ def run(work, agent, tasks, task_ids, snapshots, model_path, prompt, adapters,
             print("COMPILED_THINKING_OK", thinking_settings, flush=True)
         print("ALL_FOUR_SERVING_GATES_PASSED", routes, flush=True)
 
-        phase = ("swing_task_repeats_32k" if swing_repeat else
+        phase = (("cohort_repeat_lora_fixer_32k" if cohort_lora else "cohort_repeat_base_fixer_32k") if cohort_repeat else
+                 "prompt_compare_32k" if prompt_compare else
+                 "swing_task_repeats_32k" if swing_repeat else
                  "slots_per_lane_8_vs_12_32k" if slot_compare else
                  "paired_fixer_thinking_32k" if thinking_compare else
                  "repair_decisions_seed39_32k" if repair_decisions else
@@ -880,7 +1149,7 @@ def run(work, agent, tasks, task_ids, snapshots, model_path, prompt, adapters,
                  "evidence_seed39_32k" if evidence_seed else "repeat39_32k" if repeat_benchmark else
                  f"overflow_recovery_{context_length}" if overflow_recovery else
                  "positive_controls" if control_agent is not None else "full129")
-        seconds = (SWING_EVAL_SECONDS if swing_repeat else
+        seconds = (SWING_EVAL_SECONDS if swing_repeat or prompt_compare or cohort_repeat else
                    SLOT_EVAL_SECONDS if slot_compare else
                    THINKING_EVAL_SECONDS if thinking_compare else
                    REPAIR_DECISIONS_SECONDS if repair_decisions else
@@ -926,7 +1195,9 @@ def run(work, agent, tasks, task_ids, snapshots, model_path, prompt, adapters,
             trace = output / "traces" / f"trace_{task}.json"
             record["routing"] = audit_routing(
                 json.loads(trace.read_text()),
-                fixer_model=adapter_name if thinking_compare or lane_mode or arm == "adapter" else MODEL,
+                fixer_model=(MODEL if (control_no_lora and arm == "control") else
+                             (adapter_name if cohort_lora else MODEL) if cohort_repeat else
+                             adapter_name if thinking_compare or lane_mode or arm == "adapter" else MODEL),
                 adapter_name=adapter_name,
             ) if trace.is_file() and not record.get("trace_error") else (
                 {"fixer_adapter_observed": False, "violations": [],
@@ -940,9 +1211,16 @@ def run(work, agent, tasks, task_ids, snapshots, model_path, prompt, adapters,
             return record
 
         def lane(gpu):
-            slots = (SWING_SLOTS if swing_repeat else SLOT_ARMS[slot_arm(gpu)] if slot_compare else CONCURRENCY)
+            slots = (SWING_SLOTS if swing_repeat or prompt_compare or cohort_repeat else
+                     SLOT_ARMS[slot_arm(gpu)] if slot_compare else CONCURRENCY)
             with concurrent.futures.ThreadPoolExecutor(max_workers=slots) as pool:
-                if swing_repeat:
+                if cohort_repeat:
+                    print("LANE_SLOTS", gpu, "cohort_repeat", slots, flush=True)
+                    list(pool.map(lambda job: one(gpu, *job), cohort_jobs(task_ids, rounds, gpu)))
+                elif prompt_compare:
+                    print("LANE_SLOTS", gpu, "prompt_compare", slots, flush=True)
+                    list(pool.map(lambda job: one(gpu, *job), prompt_jobs(task_ids, rounds, gpu)))
+                elif swing_repeat:
                     print("LANE_SLOTS", gpu, "swing", slots, flush=True)
                     list(pool.map(lambda job: one(gpu, *job), swing_jobs(task_ids, rounds, gpu)))
                 elif slot_compare:
@@ -975,7 +1253,19 @@ def run(work, agent, tasks, task_ids, snapshots, model_path, prompt, adapters,
         else:
             with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
                 list(pool.map(lane, range(4)))
-        summary = (summarize_swing(task_ids, records, rounds) if swing_repeat else
+        if monitor is not None:
+            monitor_stop.set()
+            monitor.join(timeout=600)
+            save(work / "adapter_monitor.json", monitor_rows)
+            ok = [r for r in monitor_rows if "error" not in r]
+            print("ADAPTER_MONITOR_SUMMARY", json.dumps({
+                gpu: {"checks": sum(r["gpu"] == gpu for r in ok),
+                      "applied": sum(r["gpu"] == gpu and r["applied"] for r in ok),
+                      "text_differs": sum(r["gpu"] == gpu and r["text_differs"] for r in ok)} for gpu in range(4)}),
+                flush=True)
+        summary = (summarize_cohort(task_ids, records, rounds, lora=cohort_lora) if cohort_repeat else
+                   summarize_prompt_compare(task_ids, records, rounds, base_arms=("control",) if control_no_lora else ()) if prompt_compare else
+                   summarize_swing(task_ids, records, rounds) if swing_repeat else
                    summarize_slots(task_ids, records, rounds) if slot_compare else
                    summarize_repair_decisions(task_ids, records, repair_first_round) if repair_decisions else
                    summarize_seed_repeats(task_ids, records) if seed_repeats else
@@ -1011,7 +1301,7 @@ def run(work, agent, tasks, task_ids, snapshots, model_path, prompt, adapters,
                    if repeat_benchmark or thinking_compare else summary)
         print("EVALUATION_END", phase, json.dumps(console), flush=True)
         try:  # human-readable table in the kernel log; never fails the run
-            print("RESULTS_TABLE\n" + results_table(records), flush=True)
+            print("RESULTS_TABLE\n" + results_table(records, adapter_arms=("base",) if cohort_lora else (), base_arms=("control",) if control_no_lora else ()), flush=True)
         except Exception as error:  # noqa: BLE001
             print("RESULTS_TABLE_FAILED", repr(error), flush=True)
     finally:

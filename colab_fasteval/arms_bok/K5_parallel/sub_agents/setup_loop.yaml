@@ -1,0 +1,6 @@
+name: setup_loop
+agent_class: LoopAgent
+max_iterations: 2
+description: run setup twice (idempotent) so one flaky setup call cannot skip it
+sub_agents:
+  - config_path: setup.yaml

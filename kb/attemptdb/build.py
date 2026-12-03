@@ -11,7 +11,8 @@ Stages (each in its own module, all read-only on the repo):
   gemmalog gemmalog      GEMMA_EXPERIMENT_LOG.md -> sections (+ FTS5) and entity mentions
   catalog  catalog       bundle diffs vs pack 1, experiment signatures (repeat detection)
 
-usage: python kb/attemptdb/build.py [--out kb/attempts.sqlite] [--stages core,traces,...]
+usage: python kb/attemptdb/build.py            # append new/changed result folders (append.py); full rebuild if needed
+       python kb/attemptdb/build.py --full     # full rebuild [--out kb/attempts.sqlite] [--stages core,traces,...]
 """
 import argparse
 import hashlib
@@ -144,7 +145,10 @@ def trace_model(vfs, vp):
         return None
 
 
-def index_bundles(db):
+bundles_skip = None  # append mode hook: f(dir, sha12) -> True to skip
+
+
+def index_bundles(db, only=None):
     """Every directory holding an agent.yaml = one agent bundle (file contents stored for diffing)."""
     import yaml
 
@@ -161,12 +165,16 @@ def index_bundles(db):
     skip = re.compile(r"[\\/](\.git|node_modules|venv|\.venv|site-packages)[\\/]")
     roots = sorted(p.parent for p in ROOT.rglob("agent.yaml") if not skip.search(str(p)))
     roots = [r for r in roots if not any(o != r and o in r.parents for o in roots)]
+    if only is not None:
+        roots = [r for r in roots if r in set(only)]
     for d in roots:
         files = sorted(p for p in d.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
         if len(files) > 400:
             continue
         blobs = {p.relative_to(d).as_posix(): p.read_bytes() for p in files}
         sha12 = hashlib.sha1(b"".join(blobs[n] for n in sorted(blobs))).hexdigest()[:12]
+        if bundles_skip and bundles_skip(d, sha12):
+            continue
         top = y(d / "agent.yaml")
         if not isinstance(top, dict):  # e.g. an agent.yaml that is a bare string or empty; index the files, no fields
             print(f"bundles: {d.relative_to(ROOT)} agent.yaml is not a mapping ({type(top).__name__}); fields left empty")
@@ -395,8 +403,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "kb" / "attempts.sqlite"))
     ap.add_argument("--stages", default=",".join(STAGES))
+    ap.add_argument("--full", action="store_true", help="full rebuild (default: append new/changed result folders)")
     a = ap.parse_args()
     out, stages = Path(a.out), a.stages.split(",")
+    if not a.full and out.exists() and stages == STAGES:
+        chk = sqlite3.connect(out)
+        has = chk.execute("SELECT COUNT(*) FROM sqlite_master WHERE name = 'exp_dirs'").fetchone()[0] and \
+            chk.execute("SELECT COUNT(*) FROM exp_dirs").fetchone()[0]
+        chk.close()
+        if has:
+            import append
+            sys.argv = [sys.argv[0], "--db", str(out)]
+            append.main()
+            return
+        print("no exp_dirs signatures in the DB: doing a full rebuild (needed once)", flush=True)
     if "core" in stages and out.exists():
         out.unlink()
     db = sqlite3.connect(out)
@@ -421,6 +441,9 @@ def main():
     db.execute("INSERT OR REPLACE INTO meta VALUES ('built_at', ?)", (time.strftime("%Y-%m-%d %H:%M:%S"),))
     db.execute("INSERT OR REPLACE INTO meta VALUES ('stage_seconds', ?)", (json.dumps(timings),))
     db.commit()
+    if stages == STAGES:
+        import append
+        append.record_signatures(db)
     n, u = db.execute("SELECT COUNT(*), SUM(dup_of IS NULL) FROM attempts").fetchone()
     print(f"built {out.relative_to(ROOT).as_posix()}: {n} attempt rows, {u} unique")
     db.close()

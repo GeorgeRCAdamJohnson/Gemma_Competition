@@ -34,29 +34,54 @@ def jload(p):
 ever39 = set((jload("_solvable85.json") or {}).get("ever", []))
 
 # 1 ---------------------------------------------------------------- board timeline
-subs = jload("_submissions.json")
+subs = [s for s in (jload("_submissions.json") or []) if s["score"] not in (None, "") or s["err"]
+        or "COMPLETE" in s["status"] or "ERROR" in s["status"]]
+subs = [s for s in subs if "PENDING" not in s["status"]]          # drop the draw that scored after the close
+SELECTED = {57760641, 59145330}          # finals: 31B ca5 (0.20 public draw), E4B H3 hybrid v1
+BEST_PRIVATE = 57424022                  # Sibling-Conform A3 hard v2, 0.18 / 0.18 (not selected)
+
+
+def is_e4b(s):
+    # url names the model for notebook submissions; zip uploads say it at the start of the description
+    return "e4b" in (s["url"] or "").lower() or (s["desc"] or "").lower().startswith("e4b")
+
+
+def num(v):
+    return float(v) if v not in (None, "") else None
+
+
 if subs:
-    fig, ax = plt.subplots(figsize=(10, 4))
+    fig, ax = plt.subplots(figsize=(11, 4.6))
     for s in subs:
-        d = datetime.fromisoformat(s["date"][:19])
-        txt = f"{s['desc'] or ''} {s['url'] or ''}".lower()
-        model = "E4B" if "e4b" in txt else "31B"
-        col = CE4 if model == "E4B" else C31
-        if s["score"] not in (None, ""):
-            ax.scatter(d, float(s["score"]), color=col, s=36, zorder=3)
-        else:
+        d = datetime.fromisoformat(s["date"][:19]); col = CE4 if is_e4b(s) else C31
+        pu, pr = num(s["score"]), num(s.get("private"))
+        if pu is None:
             ax.scatter(d, -0.015, marker="x", color=CRED, s=40, zorder=3)
-    ax.axhline(0.29, color=CGR, ls=":", lw=1); ax.axhline(0.24, color=CGR, ls="--", lw=0.8)
+            continue
+        if pr is not None:      # private ring drawn first and larger, so equal scores show a ring around the dot
+            ax.plot([d, d], [pu, pr], color=col, lw=0.8, alpha=0.5, zorder=1)
+            ax.scatter(d, pr, facecolors="white", edgecolors=col, s=70, zorder=2, lw=1.3)
+        ax.scatter(d, pu, color=col, s=30, zorder=3)
+        if s["ref"] in SELECTED and pr is not None:
+            ax.scatter(d, pr, marker="*", color="k", s=110, zorder=5)
+        if s["ref"] == BEST_PRIVATE:
+            ax.annotate("A3 hard v2: 0.18 / 0.18\n(best private, not selected)", (d, pr), xytext=(-10, 30),
+                        textcoords="offset points", fontsize=7, ha="center",
+                        arrowprops=dict(arrowstyle="-", lw=0.6))
+    ax.axhline(0.34, color=CGR, ls=":", lw=1); ax.axhline(0.22, color=CGR, ls="--", lw=0.8)
     xr = max(datetime.fromisoformat(s["date"][:19]) for s in subs)
-    ax.text(xr, 0.293, "#1 (0.29) ", color=CGR, fontsize=8, ha="right")
-    ax.text(xr, 0.243, "0.24 cluster ", color=CGR, fontsize=8, ha="right")
-    ax.scatter([], [], color=C31, label="31B"); ax.scatter([], [], color=CE4, label="E4B")
-    ax.scatter([], [], marker="x", color=CRED, label="no score (exception / runtime exceeded)")
-    ax.set_ylim(-0.03, 0.32); ax.set_ylabel("public score (k/58, truncated)"); ax.legend(loc="upper left", fontsize=8)
-    ax.set_title(f"Every board submission ({len(subs)})")
+    ax.text(xr, 0.344, "#1 private 0.34 (harness exploit) ", color=CGR, fontsize=8, ha="right")
+    ax.text(xr, 0.224, "#2-4 private 0.22 ", color=CGR, fontsize=8, ha="right")
+    ax.scatter([], [], color=C31, label="31B public"); ax.scatter([], [], color=CE4, label="E4B public")
+    ax.scatter([], [], facecolors="white", edgecolors="k", label="private (same draw)")
+    ax.scatter([], [], marker="*", color="k", s=80, label="selected final (private)")
+    ax.scatter([], [], marker="x", color=CRED, label="no score")
+    ax.set_ylim(-0.03, 0.37); ax.set_ylabel("score (k/58)"); ax.legend(loc="upper left", fontsize=7, ncol=2)
+    ax.set_title(f"Every board submission ({len(subs)}): public (filled) and private (ring)")
     fig.autofmt_xdate()
-    save(fig, "01_board_timeline.png", "Board submissions over time",
-         "31B ca5 family sits 0.13-0.20; E4B 0.03 / 0.01; x = runs that never scored.")
+    save(fig, "01_board_timeline.png", "Board submissions over time (public and private)",
+         "31B draws fall from public 0.12-0.20 to private 0.08-0.18. The selected finals (stars) scored 0.13 and "
+         "0.03 private; an unselected 10-20 draw held 0.18 on both boards.")
 
 # 2 ---------------------------------------------------------------- E4B arms on the 39
 def k39(passes, arm=None, kind=None):
@@ -291,7 +316,9 @@ if subs:
               ("P2 31B-only plateau\n(LoRA, prompt levers)", "2026-10-03", "2026-10-12", "#fee2e2"),
               ("P3 small models legal\nbudget recipe", "2026-10-12", "2026-10-28", "#dcfce7"),
               ("P4 measurement +\nsmall-model prize", "2026-10-28", "2026-11-04", "#fef9c3"),
-              ("P5 architecture +\ntimeouts", "2026-11-04", "2026-11-10", "#ede9fe")]
+              ("P5 architecture +\ntimeouts", "2026-11-04", "2026-11-10", "#ede9fe"),
+              ("P6 intel DB +\nE4B adapters", "2026-11-10", "2026-11-28", "#e0f2fe"),
+              ("P7 best-of-3\n+ scorer env", "2026-11-28", "2026-12-02", "#fce7f3")]
     fig, ax = plt.subplots(figsize=(12, 4.6))
     for i, (lab, a, b, c) in enumerate(phases):
         ax.axvspan(D(a), D(b), color=c, alpha=0.8, lw=0)
@@ -305,7 +332,8 @@ if subs:
             ax.scatter(d, -0.015, marker="x", color=CRED, s=36, zorder=3)
     events = [("2026-10-03", 0.12, "v6 0.12\n(held 10 days)"), ("2026-10-10", 0.05, "edit-discipline\nLoRA 0.05"),
               ("2026-10-13", 0.15, "v6w budget\nrecipe 0.15"), ("2026-10-20", 0.18, "A3 delimiter\nfix 0.18"),
-              ("2026-10-30", 0.20, "ca5 0.20\n(best)"), ("2026-11-08", 0.01, "E4B fresh-retry\n0.01")]
+              ("2026-10-30", 0.20, "ca5 0.20\n(best public)"), ("2026-11-08", 0.01, "E4B fresh-retry\n0.01"),
+              ("2026-11-30", 0.06, "E4B best-of-3\n0.06")]
     scored = [(D(s["date"][:19]), float(s["score"])) for s in subs if s["score"] not in (None, "")]
     for d, y, t in events:
         # snap the label onto the actual submission with that score nearest the logged date
@@ -313,12 +341,13 @@ if subs:
         xy = min(cand, key=lambda p: abs((p[0] - D(d)).total_seconds())) if cand else (D(d), y)
         ax.annotate(t, xy, xytext=(0, 14), textcoords="offset points", ha="center", fontsize=7,
                     arrowprops=dict(arrowstyle="-", color=CGR, lw=0.6))
-    ax.axhline(0.24, color=CGR, ls="--", lw=0.8); ax.axhline(0.29, color=CGR, ls=":", lw=0.8)
+    ax.axhline(0.25, color=CGR, ls="--", lw=0.8)
+    ax.text(D("2026-12-02"), 0.253, "public #1 0.25 ", color=CGR, fontsize=7, ha="right")
     ax.set_ylim(-0.03, 0.31); ax.set_ylabel("public score (k/58)"); fig.autofmt_xdate()
     ax.set_title("Board history by project phase (blue 31B, orange E4B, x = no score)")
     save(fig, "10_phase_timeline.png", "Board history by phase (paper Fig. 1)",
-         "Fast start, a 10-day plateau during the 31B-only/LoRA phase, then steady gains after the small-model "
-         "release changed what we could iterate on.")
+         "Fast start, a 10-day plateau during the 31B-only/LoRA phase, gains to ca5's 0.20 by 10-30, then a month "
+         "of E4B work (intel DB, adapters, best-of-3) whose board draws stayed at 0.01-0.08.")
 
 # 11 ---------------------------------------------------------------- model-size ladder (log L11433-11452)
 fig, ax = plt.subplots(figsize=(5.6, 3.6))
@@ -332,6 +361,96 @@ ax.text(0.02, 0.92, "* E4B needed the architecture remap", transform=ax.transAxe
 save(fig, "11_size_ladder.png", "Model-size ladder",
      "Identical v6w prompt + 6 rich tasks: 31B 4, 12B 3, E4B 3, E2B 0 (log L11433-11452). Tiny n - "
      "it showed small models were viable proxies, not that they match the 31B.")
+
+# 12 ---------------------------------------------------------------- private vs public, every scored draw
+pairs = [(num(s["score"]), num(s.get("private")), s) for s in subs if num(s["score"]) is not None
+         and num(s.get("private")) is not None]
+if pairs:
+    fig, ax = plt.subplots(figsize=(6.2, 5.4))
+    rng = np.random.default_rng(1)
+    for pu, pr, s in pairs:
+        jx, jy = rng.uniform(-0.004, 0.004, 2)
+        ax.scatter(pu + jx, pr + jy, color=CE4 if is_e4b(s) else C31, s=34, alpha=0.75)
+        if s["ref"] in SELECTED:
+            ax.scatter(pu + jx, pr + jy, marker="*", color="k", s=120, zorder=5)
+    b31 = [(pu, pr) for pu, pr, s in pairs if not is_e4b(s)]
+    r31 = sum(p for _, p in b31) / sum(u for u, _ in b31)
+    xs = np.array([0, 0.22])
+    ax.plot(xs, xs, color=CGR, ls="--", lw=1, label="private = public")
+    ax.plot(xs, r31 * xs, color=C31, lw=1, label=f"31B mean ratio x{r31:.2f}")
+    ax.annotate("A3 hard v2\n0.18 / 0.18", (0.18, 0.18), xytext=(-60, 10), textcoords="offset points", fontsize=7,
+                arrowprops=dict(arrowstyle="-", lw=0.6))
+    ax.annotate("selected ca5\n0.20 -> 0.13", (0.20, 0.13), xytext=(-12, -34), textcoords="offset points",
+                fontsize=7, ha="center", arrowprops=dict(arrowstyle="-", lw=0.6))
+    ax.scatter([], [], color=C31, label="31B draw"); ax.scatter([], [], color=CE4, label="E4B draw")
+    ax.scatter([], [], marker="*", color="k", s=80, label="selected final")
+    ax.set_xlim(-0.01, 0.22); ax.set_ylim(-0.01, 0.22)
+    ax.set_xlabel("public score"); ax.set_ylabel("private score"); ax.legend(fontsize=7, loc="upper left")
+    ax.set_title(f"Private vs public, our {len(pairs)} scored draws")
+    save(fig, "12_private_vs_public.png", "Private vs public, every draw",
+         f"Private keeps about {r31:.2f} of public for the 31B and less for E4B. Within a pack, a draw's public "
+         "score did not predict its private score.")
+
+# 13 ---------------------------------------------------------------- private leaderboard distribution
+import csv
+lbp = O / "_leaderboard" / "lb_private.csv"
+if lbp.exists():
+    ps = [float(r["score"]) for r in csv.DictReader(open(lbp, encoding="utf-8"))]
+    n = len(ps); c = Counter(ps); xs = sorted(c)
+    fig, ax = plt.subplots(figsize=(9, 4.2))
+    ax.bar(range(len(xs)), [c[x] for x in xs],
+           color=[C31 if x == 0.13 else ("#059669" if x == 0.18 else "#cbd5e1") for x in xs])
+    ax.set_xticks(range(len(xs))); ax.set_xticklabels([f"{x:.2f}" for x in xs])
+    ax.set_yscale("log"); ax.set_ylabel("teams (log scale)"); ax.set_xlabel("private score")
+    for x in (0.13, 0.18):
+        hi = sum(1 for v in ps if v > x) + 1; lo = sum(1 for v in ps if v >= x)
+        lab = "our final 0.13" if x == 0.13 else "A3 hard v2 0.18 (not selected)"
+        ax.annotate(f"{lab}\nranks {hi:,}-{lo:,}", (xs.index(x), c[x]), xytext=(0, 18), textcoords="offset points",
+                    ha="center", fontsize=7, arrowprops=dict(arrowstyle="-", lw=0.6))
+    ax.set_ylim(0.8, 6000)
+    ax.set_title(f"Private leaderboard, {n:,} teams: top 5% (silver) ends at rank {round(0.05 * n)}")
+    save(fig, "13_private_leaderboard.png", "Private leaderboard distribution",
+         "The board is compressed: 0.18 shares ranks 44-305 (inside the top 5%), 0.13 shares 3,000-4,460. One task "
+         "(0.017) moves a team hundreds of places.")
+
+# 14 ---------------------------------------------------------------- E4B best-of-3 results (log 2026-11-30..12-02)
+fig, axs = plt.subplots(1, 3, figsize=(12, 3.9), gridspec_kw={"width_ratios": [1.3, 0.8, 1.2]})
+diffs = [("K1", 2), ("K2", 2), ("K3", 6), ("K4", 1), ("K5", 5), ("K6", 5), ("C1", 2), ("C2", -2), ("C3", 0)]
+axs[0].bar([d for d, _ in diffs], [v for _, v in diffs],
+           color=[CE4 if d.startswith("K") else "#a16207" for d, _ in diffs])
+for i, (_, v) in enumerate(diffs):
+    axs[0].text(i, v + (0.15 if v >= 0 else -0.45), f"{v:+d}" if v else "0", ha="center", fontsize=8)
+axs[0].set_ylim(-2.8, 7)
+axs[0].axhline(1.0, color=CGR, ls="--", lw=0.8); axs[0].text(8.4, 1.15, "pre-registered +1.0", fontsize=7, ha="right")
+axs[0].set_ylabel("best-of-3 minus baseline (tasks of 39)")
+axs[0].set_title("Paired rounds: Kaggle K, Colab C\n129 vs 108, z +2.45", fontsize=9)
+axs[1].bar(["baseline\nv1.1", "best-of-3\nH3P"], [19, 28], color=[CGR, CE4])
+for i, v in enumerate([19, 28]):
+    axs[1].text(i, v + 0.5, str(v), ha="center")
+axs[1].set_ylim(0, 33); axs[1].set_ylabel("solved of 129")
+axs[1].set_title("Scorer-like sandbox, 129 tasks\n1 attempt each, z +2.50", fontsize=9)
+r20 = [23, 22, 24, 22, 20, 25, 23, 26, 24, 23, 24, 22, 24, 23]
+cc = Counter(r20)
+axs[2].bar(sorted(cc), [cc[k] for k in sorted(cc)], color=CE4)
+axs[2].axvline(st.mean(r20), color="k", lw=1.2)
+axs[2].text(st.mean(r20) + 0.15, max(cc.values()) - 0.3, f"mean {st.mean(r20):.1f}", fontsize=8)
+axs[2].set_xlabel("solved of 49 solvable tasks"); axs[2].set_ylabel("rounds")
+axs[2].yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(integer=True))
+axs[2].set_title("H3P repeated, 14 rounds\nsd 1.48, 0 at the time cap", fontsize=9)
+save(fig, "14_best_of_3.png", "E4B best-of-3 results",
+     "Locally +2.1 tasks per round over the baseline, x1.47 on all 129 public tasks in a scorer-like sandbox, "
+     "and a steady 23.2 of 49 over 14 rounds. Board draws 0.06 and 0.05 public, 0.03 private.")
+
+# 15 ---------------------------------------------------------------- environment gap (log 2026-12-02)
+fig, ax = plt.subplots(figsize=(5.6, 3.4))
+ax.barh(["our old env\n(subprocess)", "scorer-like\n(zbigniewkirchner)"], [74, 127], color=[CRED, "#059669"])
+for i, v in enumerate([74, 127]):
+    ax.text(v + 1, i, f"{v} / 129", va="center")
+ax.set_xlim(0, 145); ax.set_xlabel("public tasks whose gold patch passes")
+ax.set_title("Tasks our test environment could grade")
+save(fig, "15_env_gap.png", "Gradable tasks: old env vs scorer-like",
+     "install_test_dependencies returned early for the subprocess sandbox, so 55 public tasks could never pass. "
+     "10 of best-of-3's 28 solves in the scorer-like run were on tasks we had never measured.")
 
 # index
 with open(V / "index.md", "w", encoding="utf-8") as f:

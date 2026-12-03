@@ -1,0 +1,9 @@
+name: gate_c1
+model: gemma-4-e4b-it-qat-w4a16-ct
+include_contents: none
+instruction: !include prompts/gate_c1.md
+tools:
+  - get_status
+skills:
+  - skills/bok
+generate_content_config: !include configs/sampling.yaml
