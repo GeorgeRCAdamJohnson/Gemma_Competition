@@ -91,6 +91,31 @@ measurements:
 7. **Quota and slots**: keep a ledger; count multi-GPU billing correctly; never retry a push or submit without checking
    the remote state first.
 8. **Kill dates**: every multi-day line has a date and a cheap test that can end it.
+9. **Graveyard**: keep a list of killed ideas at the top of the log (Poker brief section 9 style); a proposal must say
+   whether it is already tested, a rebrand, or new.
+10. **Reproduce the best public work first**: before any original idea, reproduce the top public notebook or config
+    and measure it on your own rig.
+
+## 4a. Lessons from all four competitions, as checks
+
+Four competitions taught the same few lessons, and the ones carried only as prose were re-learned
+(`docs/LESSONS_LEARNED.md` section 11). Each is a check here:
+
+| Lesson | Seen in | Check |
+|---|---|---|
+| Local scores can mislead or run opposite to the board | Biohub, Poker, Gemma | Build a dev-to-hidden correction (Poker's eval-honest harness, or a board/local ratio from the first 3 draws) and score every idea on it. |
+| Complexity raises local scores and lowers the board | Poker, Gemma | Any change that adds steps, rules, models or branches needs a board draw before it is stacked with another. |
+| The metric and scorer hide the cheapest wins | Biohub, Attack, Gemma | Day 0: write out the metric's penalties, the scorer's limits and every denominator. |
+| Public work is the fastest start | Poker, Gemma | Day 1: reproduce the top public notebook. |
+| Runs are noisy and time walls are hard | Attack, Gemma | Measure the run-to-run spread and the full-run time; keep a margin; resubmit a frozen build for draws. |
+| Lessons get lost between sessions | all four | Searchable log, graveyard and prior-work search from day 3. |
+| Research repos sprawl | Poker, Gemma | Canonical code vs experiments vs archive from day 1; one dependency file; repo-relative paths. |
+| Platform rules differ per competition (accelerator, submissions per day, runtime) | Biohub (P100 forbidden, 5/day), Attack, Gemma (1/day, 12 h) | Day-0 rules capture records hardware, daily limit, pending limit and runtime. |
+
+Earlier handoffs to read at the start: `C:\Users\biges\kAGGLE\working\HANDOFF.md` (Attack),
+`C:\Users\biges\kAGGLE\Biohub-Cell-tracking\HANDOFF.md` (Biohub),
+`C:\Users\biges\OneDrive\Documents\Poker\specs\poker-collusion-detection\AI_HANDOFF_BRIEF.md` (Poker, including its
+prompt templates for getting a second model to review without re-proposing killed ideas).
 
 ## 5. Repo and machine hygiene
 

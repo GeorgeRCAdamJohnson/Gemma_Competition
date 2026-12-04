@@ -26873,3 +26873,9 @@ Scripts: Outputs/_best_e4b.py, _best_v11.py, _h3p_deep.py, _h3p_selection_gap.py
 - docs/NEXT_COMPETITION_HANDOFF.md: day-0..7 order with exit checks, infrastructure table (reuse paths), protocol template, steering rules to carry over, hygiene, code inventory, platform facts.
 - README.md and HANDOFF.md point to both.
 
+
+## 2026-12-03 -- Cross-competition lessons added (user: 'did you add the previous lessons learned?' -- they were missing)
+- docs/LESSONS_LEARNED.md section 11: lessons from Attack (kAGGLE/working/HANDOFF.md), Biohub (kAGGLE/Biohub-Cell-tracking/HANDOFF.md), Poker (OneDrive/Documents/Poker AI_HANDOFF_BRIEF.md, project-review-discovery.md) and log L68/L2157/L662, each marked kept / re-learned / not kept in Gemma.
+- Pattern: prose lessons were re-learned (local-vs-board, complexity hurts, timing on other hardware); tool/check lessons held (pre-registration, one change, prior-work search).
+- docs/NEXT_COMPETITION_HANDOFF.md: steering rules 9-10 (graveyard, reproduce public first) and section 4a (lessons as checks, links to earlier handoffs).
+

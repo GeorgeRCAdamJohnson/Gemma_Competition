@@ -171,6 +171,35 @@ draw within that pack, and never submit a pack whose full-run time under scorer 
   LoRA outcomes in one pass. (L18587)
 - Validated throughput gains (12 slots per lane, x1.295) and telemetry scans. (L22607)
 
+## 11. Lessons from earlier competitions, and whether Gemma kept them
+
+Sources: `GEMMA_EXPERIMENT_LOG.md` L68-82 ("Lessons imported from Biohub") and L2157 (methodology rules);
+L662-690 (cross-competition evidence from the Attack competition); `C:\Users\biges\kAGGLE\working\HANDOFF.md`
+(AI Agent Security - Multi-Step Tool Attacks); `C:\Users\biges\kAGGLE\Biohub-Cell-tracking\HANDOFF.md` (Biohub Cell
+Tracking); `C:\Users\biges\OneDrive\Documents\Poker\specs\poker-collusion-detection\AI_HANDOFF_BRIEF.md` and
+`Documents\project-review-discovery.md` (Poker collusion detection).
+
+| Earlier lesson | From | Did Gemma keep it? |
+|---|---|---|
+| The local scorer can be anti-correlated with the real judge; a local number is a hypothesis until the board confirms it | Biohub (local eval rewarded recall the board punished); Poker (dev CV 0.90 vs eval-honest 0.61, a 0.30 illusion) | **Written down on day 1 (L68), then re-learned three times** with E4B packs (fresh retry, search rule, best-of-3). |
+| Build an eval-honest harness that corrects for the dev/eval shift, and score every idea on it | Poker (importance-weighted AP) | **Not built.** Gemma had no estimate of hidden-task difficulty until the board/public ratio (about 0.35) late in the project (L26298). |
+| More complexity raises local scores and lowers the board | Poker (deeper GBTs, ensembles, feature stacks) | **Re-learned**: prompt-rule stacking cost 55-88% of the edit rate with no solve gain (L13877); best-of-3 added time, not solves. |
+| One change per test; pre-register the bar | Biohub, Poker | **Kept** throughout, and it worked (section 10). |
+| Keep a graveyard of killed ideas and make every new proposal check against it | Poker (section 9 of its brief) | **Kept late**: the searchable log and `q.py --prior` arrived in November; before that 30% of corrections were retrieval failures (L15549). |
+| Reverse-engineer the metric and the scorer before tuning | Biohub (the over-detection penalty gave 0.224 to 0.438); Attack (the guardrail blind spot gave the first big win) | **Partly**: the public denominator was solved on day 26 (L12936) and the private one only after the close. |
+| Reproduce strong public notebooks first | Poker (faithful reproductions reached 0.68, our best was built on one) | **Kept**, and it was Gemma's biggest gain (L6598), but only on day 11. |
+| Time walls are noisy; reserve margin, never run to the wall; a timeout zeroes the whole submission | Attack (N above about 700 blanked; margin ladder) | **Partly**: per-task caps were set early, but 3 Gemma submissions still hit the runtime limit. |
+| The same submission scores differently on each run; resubmit the same build and keep the best | Attack ("submit same N multiple times") | **Kept**: 13 ca5 draws; the value of selecting within a pack was measured only after the close (r = +0.51). |
+| Local timings on different hardware are useless for absolute prediction | Attack (local FP8 hid the T4 penalty) | **Re-learned**: interactive vs committed Kaggle runs (L4777), Colab vs scorer. |
+| Fewer tool calls and simpler prompts work better for Gemma | Attack (multi-tool prompts halved the score) | **Kept** at the start (v3 tighten-for-speed, L662-700); the budget recipe from public kernels later showed the opposite for 31B (more calls, L6598). |
+| Training runs must be resumable; parallelize independent jobs | Biohub (L2157 rules A and B) | **Kept** for the trainer (L3829); a multiflaw resume still restarted the schedule (part 4). |
+| Separate canonical code from experiments; one dependency file; repo-relative paths; stable tests | Poker project review | **Not kept**: the Gemma root grew to 233 items and `Outputs/` to 11 GB. |
+| Check the allowed accelerator before submitting (P100 forbidden) | Biohub, Attack | Not an issue on Gemma (4xL4 fixed), but it belongs in the day-0 rules capture. |
+
+**The pattern: lessons carried as prose were re-learned; lessons carried as tools or standing checks (pre-registration,
+one change per test, the prior-work search) held.** The next handoff therefore turns each lesson into a check with an
+exit condition (`docs/NEXT_COMPETITION_HANDOFF.md`, sections 1 and 4).
+
 ## Where the time went, by theme
 
 | Theme | Approximate share of the project | Board effect |
