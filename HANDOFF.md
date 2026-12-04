@@ -1,5 +1,9 @@
 # AI Handoff: Gemma 4 Developer Agent competition
 
+> **Closed 2026-12-02.** Final: 31B ca5 0.20 public / 0.13 private (rank 3,497 of 7,238); E4B H3 0.06 / 0.03. For a new
+> competition start from [docs/NEXT_COMPETITION_HANDOFF.md](docs/NEXT_COMPETITION_HANDOFF.md); the post-mortem is
+> [docs/LESSONS_LEARNED.md](docs/LESSONS_LEARNED.md). The rest of this file is the Gemma-era history.
+
 Read this first, then `GEMMA_EXPERIMENT_LOG.md` (the source of truth; newest entries at the bottom; the "standing truth"
 block at the top). Repo `c:\Users\biges\Gemma\Gemma_Competition`, Windows + PowerShell, WSL Ubuntu available. GitHub
 `GeorgeRCAdamJohnson/Gemma_Competition`, push to `main` (user's convention). Update the log BEFORE every push.

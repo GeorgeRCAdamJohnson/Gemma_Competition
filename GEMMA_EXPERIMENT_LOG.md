@@ -26865,3 +26865,11 @@ Scripts: Outputs/_best_e4b.py, _best_v11.py, _h3p_deep.py, _h3p_selection_gap.py
 - The provided env's test wheels were missing/misconfigured; nobody in the community worked it out until late. User knew only 74 were gradable and judged it would not change arm rankings.
 - Evidence supports that: scorer-like 129 run, C vs H3P = 11 vs 16 on the 74 always-gradable tasks and 8 vs 12 on the 55 others (x1.45 vs x1.5). Write-up section 15 reworded.
 
+
+## 2026-12-03 -- POST-MORTEM + NEXT-COMPETITION HANDOFF
+- docs/LESSONS_LEARNED.md: synthesis of four range reads (Outputs/_lessons/part1-4.md, ~480 cited items) + submission record (55 subs, 48 scored, 7 lost: 3 runtime, 3 exceptions, 1 system).
+- Main findings: board gains were three early mechanical fixes (public config recipe L6598, edit tools L7331, A3 delimiter L11965); nothing after 10-20 moved the 31B private mean;
+  instrument noise/denominators/parity measured late; weak-model local gains did not transfer; ~30% of corrections were retrieval failures (L15549).
+- docs/NEXT_COMPETITION_HANDOFF.md: day-0..7 order with exit checks, infrastructure table (reuse paths), protocol template, steering rules to carry over, hygiene, code inventory, platform facts.
+- README.md and HANDOFF.md point to both.
+

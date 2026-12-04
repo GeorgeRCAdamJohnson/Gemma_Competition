@@ -18,6 +18,9 @@ skills, and optional LoRA adapters, not an arbitrary Python entrypoint.
 Use the runbooks for procedure; use [HANDOFF.md](HANDOFF.md) and the newest
 [experiment log entries](GEMMA_EXPERIMENT_LOG.md) for what has actually run.
 
+**Competition closed 2026-12-02.** Post-mortem: [docs/LESSONS_LEARNED.md](docs/LESSONS_LEARNED.md). Starting a new
+competition: [docs/NEXT_COMPETITION_HANDOFF.md](docs/NEXT_COMPETITION_HANDOFF.md).
+
 ## What's here
 
 - `GEMMA_EXPERIMENT_LOG.md` — the full append-only research log: every version's pre-registered bar,
