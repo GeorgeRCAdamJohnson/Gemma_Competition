@@ -26845,3 +26845,10 @@ Scripts: Outputs/_best_e4b.py, _best_v11.py, _h3p_deep.py, _h3p_selection_gap.py
 
 ## 2026-12-03 -- Write-up/_to_kaggle.py: WRITEUP.md -> WRITEUP_KAGGLE.md in our Kaggle-comment format (unwrapped paragraphs and list items, bold headings, pipe tables, figure placeholders naming the PNG to upload). Rerun after any WRITEUP.md edit.
 
+
+## 2026-12-03 -- BOARD, final: E4B best-of-3 did NOT deliver (user paste)
+- H3P 2nd draw ref 59237734 = Notebook Timeout (12 h limit); two later H3P runs scored after the deadline: 0.05/0.03 and 0.03/0.01 (public/private).
+- Best-of-3 4 scored draws: public mean 0.048, private 0.025, 1 timeout of 5; repair-decisions v1 (7 draws): 0.054 / 0.037, 0 timeouts.
+- Reading: the local +2.1/round came from public tasks E4B solves sometimes; hidden tasks are mostly never-solved, so 3 attempts add time, not solves.
+  The timeout shows hidden-task runtime risk that no local run (0 at the 15-min cap) revealed. Write-up section 15 retitled and corrected.
+

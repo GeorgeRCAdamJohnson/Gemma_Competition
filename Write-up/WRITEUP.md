@@ -18,8 +18,8 @@ copies of the repository in parallel, each checks its edit against the existing 
 fix most of them agree on. On our 39-task practice set it solved **+2.1 tasks per round (+17%)** against the
 unchanged pack, paired over 351 task-rounds (z = +2.45), and three of its rounds solved 17 of 39, above the best of
 208 earlier E4B rounds (16). In a scorer-like sandbox on all 129 public tasks it solved 28 against the baseline's 19
-(z = +2.50). On the board its two draws scored 0.06 and 0.05 public and 0.03 private, inside the noise. Section 15
-explains why we call it a real result and what it does not show.
+(z = +2.50). On the board it did not deliver: four scored draws averaged 0.048 public and 0.025 private, below the
+single-attempt pack (0.054 and 0.037), and a fifth draw hit the 12-hour limit. Section 15 covers both sides.
 
 The rest of what we can show is that we know *why* the agents succeed and fail, at the level of individual attempts,
 and that we can tell a real improvement from noise:
@@ -40,7 +40,8 @@ and that we can tell a real improvement from noise:
    adapter swapped one failure type for another without adding solves.
 5. **What worked was more attempts, checked by tests.** E4B solves most of its tasks only some of the time. Three
    independent attempts per task, with test-checked selection, turned more of those into solves without making any
-   single attempt better. The scorer runs one task at a time on four GPUs, so the extra attempts cost little time.
+   single attempt better. The scorer runs one task at a time on four GPUs, so the extra attempts cost little time
+   locally. On the hidden tasks it did not help, and one draw ran out of time.
 
 The rest of this document tells how we got there, including what did not work.
 
@@ -293,7 +294,7 @@ within-task analyses rest on 15-17 swing tasks. Board numbers are single noisy d
 15 was measured on the same 39 practice tasks used throughout the project, and some of its fixes came from reading
 traces on those tasks. Several log entries were later corrected; the corrections are kept next to the originals.
 
-## 15. The result we would call a breakthrough: best-of-3 for E4B (11-28 to 12-01)
+## 15. Best-of-3 for E4B: our largest local gain, which the board did not confirm (11-28 to 12-03)
 
 **Why we tried it.** Section 12 left two facts. E4B solves many tasks only some of the time, and three perfectly
 chosen attempts would raise its expected solves from 11.8 to 18.4 on the live tasks. An offline resample of 3,900
@@ -387,14 +388,27 @@ per GPU. On the 35 of these tasks with old-environment single-attempt rates, H3P
 1.3x as often on rare tasks. The 2.7x rare-task gain measured on the 39-task cohort did not replicate in this
 environment and task selection.
 
-**On the board.** The best-of-3 arm (submitted 11-30) scored **0.06 (4 tasks)** and the H3P version (12-01) scored
+**On the board, it did not deliver.** Five best-of-3 submissions produced four scores and one timeout:
+
+| | Scored draws | Public mean | Private mean | Timeouts |
+|---|---|---|---|---|
+| E4B best-of-3 (H3, H3P; two scored after the deadline) | 4 | 0.048 | 0.025 | 1 of 5 |
+| E4B repair decisions v1 (single attempt) | 7 | 0.054 | 0.037 | 0 |
+
+Best-of-3 scored a little below the single-attempt pack on both boards, and one H3P draw hit the 12-hour limit,
+although no local run ever reached even the 15-minute task cap. The local gain was measured on public repositories
+where E4B solves many tasks some of the time; on the hidden tasks E4B solves almost nothing, so three attempts at a
+task it cannot solve add time and no solves. The rest of this paragraph is the prediction we made before these
+draws, kept for the record.
+
+The best-of-3 arm (submitted 11-30) scored **0.06 (4 tasks)** and the H3P version (12-01) scored
 **0.05 (3 tasks)**; the repair-decisions pack averaged 3.4 tasks over seven draws, with a range of 2 to 5. A model of
 the board fitted to our 13 single-attempt draws first predicted +0.8 to +0.9 board tasks for best-of-3, but it used
 the 2.7x rare-task gain; with the 1.3x seen in the repeat runs the expected gain is nearer +0.3 to +0.5 of a task. That
 is far below the 2-4-task spread of single draws, so a few board scores cannot confirm or refute it. We kept the
 first best-of-3 arm as our small-model final, on its measured gain and because H3P did not score higher.
 
-**Why we call it real, and what it does not show.** It is the largest paired gain we measured for E4B (+2.1 tasks per
+**What was real, and what was not.** Locally, it is the largest paired gain we measured for E4B (+2.1 tasks per
 round; the fresh-retry pack's +1.7 in section 6 is next). It was pre-registered, run on two platforms, and matches the
 size and the mechanism the offline resample predicted (+1.7 predicted, concentrated on rare tasks). It works the same
 way as the fresh-retry gain, more attempts checked by tests, but with independent parallel attempts instead of
@@ -405,8 +419,10 @@ environment (28 vs 19), outside the 39 tasks it was developed on.
 What it does not show: the fresh-retry pack also passed locally (t = 3.2) and then scored 0.01 and 0.06 on the
 board, and that is the main reason for caution. Best-of-3 was developed on the same 39 tasks it was measured on; one
 of the two platforms (Colab, three rounds) showed no gain; small-model gains have transferred to the hidden
-repositories at a ratio of 0.2-0.33; and the board has not confirmed it. It is a real result on our measurements and
-an unconfirmed one on the hidden tasks.
+repositories at a ratio of 0.2-0.33. The board then went against it: four draws below the single-attempt pack and
+one timeout. It is a real result on public repositories and a failed one on the hidden tasks. The lesson matches
+section 6: a gain built on tasks a model solves some of the time needs hidden tasks of that kind, and E4B's hidden
+tasks are mostly ones it never solves.
 
 **Would it carry to the 31B?** Probably not much. With three perfect attempts the 31B's expected solves on the live
 tasks rise only from 26.7 to 32.0 (+20%, against +56% for E4B), and the 31B is already close to the 12-hour limit,
@@ -429,8 +445,7 @@ on 0.13 share ranks 3,000-4,460). The E4B best-of-3 final scored 0.06 public and
 
 The 31B packs keep 76-81% of their public score and E4B keeps less, so the private tasks are harder than the public
 ones. Within a pack, the public score of a draw did not predict its private score: the identical-bytes ca5 pack ranged
-0.10-0.17 on private, and its best public draw (0.20) landed at 0.13, its mean. Best-of-3's predicted gain (+0.3 to
-+0.5 of a task) is too small to see in two private draws (0.03, 0.03, against a 0.037 mean for repair decisions).
+0.10-0.17 on private, and its best public draw (0.20) landed at 0.13, its mean. Best-of-3 averaged 0.025 private over four draws, below repair decisions' 0.037 (section 15).
 Our first submission (Sibling-Conform v1) was one of the few that rose: 0.10 public, 0.12 private.
 
 ![Every board submission, public and private](01_board_timeline.png)
@@ -468,7 +483,7 @@ private scores were 0.22, about 13 tasks of 58, against our pack mean of about 7
 | ca5 identical-bytes board draws | 0.20, 0.18, 0.17, 0.17, 0.17, 0.13 |
 | ca5 on the 85 live tasks (three runs) | 32, 32, 29 |
 | E4B repair-decisions v1, seven board draws | 0.05, 0.06, 0.08, 0.05, 0.05, 0.03, 0.06 (mean 3.4 / 58) |
-| E4B best-of-3 board draws | H3 0.06 (4 / 58); H3P 0.05 (3 / 58) |
+| E4B best-of-3 board draws (public / private) | H3 0.06 / 0.03; H3P 0.05 / 0.03, timeout, 0.03 / 0.01, 0.05 / 0.03 (last two after the deadline) |
 | Private board, our finals | 31B ca5 0.13 (rank 3,497 of 7,238); E4B H3 0.03 |
 | Best private draw (not selected) | Sibling-Conform A3 hard v2, 0.18 private / 0.18 public (ranks 44-305) |
 | Private / public, 31B packs | x0.76-0.81 (18 draws); E4B x0.55-0.68 |
