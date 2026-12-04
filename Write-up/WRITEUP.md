@@ -365,11 +365,14 @@ Three fixes were tested against the arm, each pre-registered:
   against a pre-registered 25%, and the crash rate did not fall. Solves leaned up (51 vs 44 of 176 on hard tasks,
   z +0.98). Not adopted.
 
-**A scorer-like test environment, and a gap in ours.** On 12-02 we found that our test environment (Kaggle's
-packages, subprocess sandbox) could grade only 74 of the 129 public tasks: its `install_test_dependencies` returns
-early for the subprocess manager, so tasks whose tests need extra packages always fail. A public notebook by
-zbigniewkirchner rebuilds the scorer's per-repository Python environments, in which 127 tasks pass with their gold
-patch. We ported it and ran one attempt per arm on all 129 tasks (pre-registered):
+**A scorer-like test environment.** The competition's local environment could grade only 74 of the 129 public
+tasks: test-dependency wheels were missing or misconfigured, and `install_test_dependencies` returns early for the
+subprocess sandbox, so tasks whose tests need extra packages always fail. This affected everyone using the provided
+setup, and the community did not work it out until late in the competition. We knew early that only 74 tasks were
+gradable and chose to work on those rather than rebuild the environments, judging that a working set of 74 would
+rank our arms the same way. When a public notebook by zbigniewkirchner rebuilt the scorer's per-repository Python
+environments (127 tasks pass with their gold patch), we ported it and ran one attempt per arm on all 129 tasks
+(pre-registered):
 
 | | Baseline (v1.1) | Best-of-3 (H3P) |
 |---|---|---|
@@ -379,8 +382,9 @@ patch. We ported it and ran one attempt per arm on all 129 tasks (pre-registered
 
 ![E4B best-of-3 results](14_best_of_3.png)
 
-The gain holds on the full public set (x1.47). Ten of H3P's 28 solves were on tasks our old environment could not
-grade, so the 39-task cohort behind every earlier E4B measurement left out part of what E4B can solve.
+The gain holds on the full public set (x1.47), and the decision to stay on 74 tasks held up: the ratio between the
+arms was the same on the tasks we could always grade (16 vs 11) as on the ones we could not (12 vs 8). The extra
+tasks added solves to both arms without changing which one wins.
 
 **Repeat runs on the solvable tasks.** We then ran H3P alone on the 49 tasks that pass with the gold patch in this
 environment and that E4B had solved at least once, at six tasks per GPU. Fourteen complete rounds averaged

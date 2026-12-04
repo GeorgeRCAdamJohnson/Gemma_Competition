@@ -26860,3 +26860,8 @@ Scripts: Outputs/_best_e4b.py, _best_v11.py, _h3p_deep.py, _h3p_selection_gap.py
 - E4B best: v1.1 LoRA 4/5; +2.84 sd vs other 16 (mean 2.31); P(best of 17 >= 5) ~0.76 -> luck. LoRA vs no-LoRA 9 vs 2 of 116 (one-sided p 0.033), but local 20-round A/B 240 vs 238/780 (L26063) -> noise.
 - Within-pack public/private correlation r +0.51 (18 draws, 3 identical-config 31B packs): run-level luck is shared; best public draw predicts ~+0.5-1 private task. Write-up section 16 updated.
 
+
+## 2026-12-03 -- CORRECTION (user): staying on the 74 gradable tasks was a deliberate choice, not a missed bug
+- The provided env's test wheels were missing/misconfigured; nobody in the community worked it out until late. User knew only 74 were gradable and judged it would not change arm rankings.
+- Evidence supports that: scorer-like 129 run, C vs H3P = 11 vs 16 on the 74 always-gradable tasks and 8 vs 12 on the 55 others (x1.45 vs x1.5). Write-up section 15 reworded.
+
