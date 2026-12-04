@@ -50,7 +50,8 @@ The rest of this document tells how we got there, including what did not work.
 - **Agent format.** Declarative ADK YAML (agent, prompt, tools, sampling, per-task budget), optionally with LoRA
   adapters. No custom code runs in the scorer.
 - **Scoring.** The scorer runs the agent sequentially over hidden tasks from private repositories on 4x L4 GPUs, with
-  a 12-hour global limit. The public board scores 58 tasks; the private board, about 71 others.
+  a 12-hour global limit. The public board scores 58 tasks, and the private board another 58 (we had assumed about 71; every one of the
+15 distinct private scores on the final board is k/58, truncated).
 - **Practice data.** 129 public tasks from 4 repositories (mostly `fastapi` and `rich`), with gold patches.
 - **Budget.** One scored submission per day; weekly Kaggle GPU quota; Colab compute units bought separately.
 
@@ -430,6 +431,29 @@ which three parallel branches would push further. We did not test it.
 
 ## 16. The private board (12-03)
 
+**Our best draws, in tasks** (private is also 58 tasks; `Outputs/_best_draws.py`):
+
+| Pack | Draws | Public mean (of 58) | Private mean (of 58) | Best draw, public / private |
+|---|---|---|---|---|
+| 31B ca5, identical bytes | 6 | 10.2 | 8.0 | 12 / 8 (the selected final) |
+| 31B ca5 + 10-min cap + 60 s commands | 7 | 9.7 | 7.9 | 11 / 9 |
+| 31B Sibling-Conform A3 hard | 5 | 9.8 | 7.6 | **11 / 11** (version 2, not selected) |
+| E4B v1.1 LoRA | 1 | 4 | **5** | 4 / 5 (not selected) |
+| E4B repair decisions v1 | 7 | 3.4 | 2.4 | 5 / 2 |
+| E4B best-of-3 | 4 | 3.0 | 1.8 | 4 / 2 (H3, the selected final) |
+| E4B v1.1 no-LoRA | 1 | 1 | 1 | 1 / 1 |
+
+Both best draws are consistent with luck. The A3 hard draw's 11 private tasks is +1.9 sd above our other 30 31B
+draws (mean 7.0), and with 31 draws the chance that at least one reaches 11 by luck is about 0.9. The E4B LoRA draw's
+5 is +2.8 sd above the other 16 E4B draws (mean 2.3), but the chance that the best of 17 reaches 5 is about 0.8. Its
+gap to the identical no-LoRA pack (9 vs 2 of 116 tasks, one-sided p = 0.03) is the one pair that hints at more, but a
+20-round local A/B of the same two packs found no effect (240 vs 238 solves of 780), so we read it as noise too.
+
+Within a pack, a draw's public and private scores moved together (r = +0.51 over the 18 draws of the three 31B packs,
+after removing pack means), so some luck is shared across the whole 12-hour run and a high public draw predicts about
+half a task more on private. Picking the best public draw was a reasonable rule; it did not pay this time (12 public,
+8 private, exactly the pack mean).
+
 **Our finals.** The 31B ca5 draw that scored 0.20 on public scored **0.13 on private** (rank 3,497 of 7,238; teams
 on 0.13 share ranks 3,000-4,460). The E4B best-of-3 final scored 0.06 public and 0.03 private. Public rank was 416.
 
@@ -444,8 +468,8 @@ on 0.13 share ranks 3,000-4,460). The E4B best-of-3 final scored 0.06 public and
 | E4B best-of-3 (H3, H3P) | 2 | 0.030 | 0.055 | 0.55 |
 
 The 31B packs keep 76-81% of their public score and E4B keeps less, so the private tasks are harder than the public
-ones. Within a pack, the public score of a draw did not predict its private score: the identical-bytes ca5 pack ranged
-0.10-0.17 on private, and its best public draw (0.20) landed at 0.13, its mean. Best-of-3 averaged 0.025 private over four draws, below repair decisions' 0.037 (section 15).
+ones. Within a pack, a draw's public score predicted its private score only weakly (see below): the identical-bytes ca5
+pack ranged 0.10-0.17 on private, and its best public draw (0.20) landed at 0.13, its mean. Best-of-3 averaged 0.025 private over four draws, below repair decisions' 0.037 (section 15).
 Our first submission (Sibling-Conform v1) was one of the few that rose: 0.10 public, 0.12 private.
 
 ![Every board submission, public and private](01_board_timeline.png)

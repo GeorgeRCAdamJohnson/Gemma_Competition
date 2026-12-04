@@ -523,9 +523,29 @@
   "ref": 59237734,
   "date": "2026-12-02 04:58:15.220000",
   "desc": "E4B H3P best-of-3 + check-time provisional root (arm ceb76ab9da9a), 15-min cap, 2nd draw",
-  "status": "SubmissionStatus.PENDING",
+  "status": "SubmissionStatus.COMPLETE",
   "score": "",
   "private": "",
+  "err": "Your submission notebook exceeded the allowed runtime. Review the competition's Code Requirements page for the time limits. Note that the hidden dataset can be larger/smaller/different than the public dataset.",
+  "url": "/code/comfyops/gemma-submit-e4b-h3p-hybrid?scriptVersionId=376289703"
+ },
+ {
+  "ref": 59285041,
+  "date": "2026-12-03 04:10:34.333000",
+  "desc": "",
+  "status": "SubmissionStatus.COMPLETE",
+  "score": "0.03",
+  "private": "0.01",
+  "err": "",
+  "url": "/code/comfyops/gemma-submit-e4b-h3p-hybrid?scriptVersionId=376289703"
+ },
+ {
+  "ref": 59313328,
+  "date": "2026-12-03 17:59:57.833000",
+  "desc": "",
+  "status": "SubmissionStatus.COMPLETE",
+  "score": "0.05",
+  "private": "0.03",
   "err": "",
   "url": "/code/comfyops/gemma-submit-e4b-h3p-hybrid?scriptVersionId=376289703"
  }

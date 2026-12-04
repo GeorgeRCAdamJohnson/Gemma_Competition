@@ -26852,3 +26852,11 @@ Scripts: Outputs/_best_e4b.py, _best_v11.py, _h3p_deep.py, _h3p_selection_gap.py
 - Reading: the local +2.1/round came from public tasks E4B solves sometimes; hidden tasks are mostly never-solved, so 3 attempts add time, not solves.
   The timeout shows hidden-task runtime risk that no local run (0 at the 15-min cap) revealed. Write-up section 15 retitled and corrected.
 
+
+## 2026-12-03 -- BEST DRAWS analysis (Outputs/_best_draws.py)
+- PRIVATE DENOMINATOR = 58 (all 15 distinct private scores on the 7,238-team board are floor(100k/58)/100). The earlier ~71 assumption (L13491) was wrong.
+- Pack means in tasks, public/private: 31B ca5 10.2/8.0 (n6), ca5+caps 9.7/7.9 (n7), A3 hard 9.8/7.6 (n5); E4B repair-decisions 3.4/2.4 (n7), best-of-3 3.0/1.8 (n4).
+- 31B best: A3 hard v2 11/11; private +1.88 sd vs other 30 31B draws (mean 6.97); P(best of 31 >= 11 by luck) ~0.93 -> luck.
+- E4B best: v1.1 LoRA 4/5; +2.84 sd vs other 16 (mean 2.31); P(best of 17 >= 5) ~0.76 -> luck. LoRA vs no-LoRA 9 vs 2 of 116 (one-sided p 0.033), but local 20-round A/B 240 vs 238/780 (L26063) -> noise.
+- Within-pack public/private correlation r +0.51 (18 draws, 3 identical-config 31B packs): run-level luck is shared; best public draw predicts ~+0.5-1 private task. Write-up section 16 updated.
+
