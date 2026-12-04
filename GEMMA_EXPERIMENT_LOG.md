@@ -26879,3 +26879,8 @@ Scripts: Outputs/_best_e4b.py, _best_v11.py, _h3p_deep.py, _h3p_selection_gap.py
 - Pattern: prose lessons were re-learned (local-vs-board, complexity hurts, timing on other hardware); tool/check lessons held (pre-registration, one change, prior-work search).
 - docs/NEXT_COMPETITION_HANDOFF.md: steering rules 9-10 (graveyard, reproduce public first) and section 4a (lessons as checks, links to earlier handoffs).
 
+
+## 2026-12-03 -- HANDOFF fix: experiment log is now step 0 (user: new project never made a log)
+- docs/NEXT_COMPETITION_HANDOFF.md: day-0 first step = create EXPERIMENT_LOG.md; section 3a (rules, entry format, standing truth + graveyard blocks, starter file); steering rule 0 'log every change'. Day-3 step renamed to making the record searchable.
+- Copied to C:\Users\biges\Kaggle_Name_That_LLM\docs and created C:\Users\biges\Kaggle_Name_That_LLM\EXPERIMENT_LOG.md with a SETUP entry from the files present.
+

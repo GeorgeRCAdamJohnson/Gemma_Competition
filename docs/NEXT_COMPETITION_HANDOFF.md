@@ -12,13 +12,14 @@ Each step has an exit check. Do not start tuning the agent until steps 1-6 pass.
 
 | Day | Step | Exit check | Why (Gemma evidence) |
 |---|---|---|---|
+| 0 | **Create the experiment log first**, before any other work: `EXPERIMENT_LOG.md` at the repo root, from the template in section 3a. Every later step writes to it. | The file exists, is committed, and has its first entry (what the repo holds today). | The Gemma log is the only reason this post-mortem could be written; a project without one cannot tell what it already tried. |
 | 0 | **Capture the rules**: overview, evaluation, competition-specific rules, timeline, prizes, submission limits, hardware, runtime limit. Save as files in `comp_official/`. | Rules folder has the competition-specific section, not only the foundational rules. | Small-model prize rules were captured late (10-28); one rules page was missing at the end. |
 | 0 | **Snapshot the official harness and README** with hashes; diff against any copy you work from. | Hash recorded in the log. | A 10-day-old README misled a whole arm (L8595). |
 | 1 | **Pull the forum and public notebooks as data** (`kaggle_pkg/_pull_discussions.py`, `_refdump.py`). Diff the top public configs against yours. | Config table of the top 5 public kernels in `Outputs/`. | Copying the public budget recipe was our biggest single gain (L6598); the forum answered weeks of local questions (L18587). |
 | 1 | **Build the scorer-parity sandbox**: per-task environments, workspace path, caps, declared model id, sequential execution. Run the gold patch and the empty patch on every practice task. | Gold passes on every task the organisers say is solvable; empty patch passes on none. | 74 of 129 gradable in the provided env (L26734); gold/empty should have been the first two runs (L15337). |
 | 2 | **Measure the noise**: two identical full passes locally, then 5-10 more; one byte-identical resubmission to the board. | sd per pass recorded; board draw spread known. | sd 1.5 tasks found in week 5 (L17702); same-bytes board draws ranged 0.13-0.20 (L18241). |
 | 2 | **Work out every denominator** from the public leaderboard score histogram (`Outputs/_lb_final.py` pattern). | Public task count known; private stated as unknown until verified. | Public 58 found on day 26 (L12936); private assumed 71, was 58 (L26857). |
-| 3 | **Start the record**: experiment log, intel DB, prior-work search, steering rules (section 4). | `build.py` and `q.py --prior` run on the empty project. | DB arrived on day 52 (L22307); 30% of corrections were retrieval failures (L15549). |
+| 3 | **Make the record searchable**: intel DB over the log and run outputs, prior-work search, steering rules (section 4). | `build.py` and `q.py --prior` run against the log. | DB arrived on day 52 (L22307); 30% of corrections were retrieval failures (L15549). |
 | 3 | **Submit the baseline** (organiser example or best public config) and **time a full run** under scorer conditions. | Board score of the baseline; full-run time with margin under the limit. | 7 of 55 submissions lost, 3 to runtime limits no local run predicted. |
 | 4-7 | **Mechanical defects first**: tool-call parsing, serialization, missing tools, timeouts, environment errors. Use a trace census (tool error rates, first-edit position, failure classes). | Census table in `Outputs/`; top defects fixed or logged. | All three changes that moved our board were mechanical (L6598, L7331, L11965). |
 
@@ -45,7 +46,44 @@ Ported means we have working code to start from; the effort column is a guess fo
 | Write-up pipeline | Markdown master, Kaggle-paste converter, figure builder | `Write-up/_to_kaggle.py`, `Outputs/_viz_all.py` | small |
 | Storage | Bulk run outputs off the laptop (NAS), repo kept lean | `.gitignore` patterns from this repo | small |
 
-## 3. Working protocol
+## 3a. The experiment log
+
+One append-only Markdown file at the repo root, `EXPERIMENT_LOG.md`. It is the source of truth; the handoff and the
+README point to it. Rules:
+
+- **Write an entry before every push, launch or submission, and when every result arrives.** No change goes into git
+  without a log entry describing it.
+- Entries are dated headings, newest at the bottom: `## YYYY-MM-DD -- <TYPE>: <one-line summary>`, where TYPE is one of
+  SETUP, PRE-REGISTERED, LAUNCHED, RESULT, SUBMISSION, BOARD, DECISION, CORRECTION, NOTE.
+- Never edit an old entry's claim. Add a CORRECTION entry and mark the old one `[RETRACTED, see <date>]`.
+- Keep two blocks at the top, updated in place: **Standing truth** (current best, finals, verified facts) and
+  **Graveyard** (killed ideas, each with the entry that killed it).
+- Record ids and hashes: kernel slug and version, submission ref, package or arm hash, task list hash.
+
+Starter file:
+
+```markdown
+# <Competition> -- Experiment Log
+
+## Standing truth (update in place)
+- Metric: ...
+- Limits: submissions per day ..., runtime ..., hardware ..., internet ...
+- Current best: none yet
+- Finals selected: none yet
+
+## Graveyard (killed ideas; update in place)
+| Idea | Killed by (entry date) | Why |
+|---|---|---|
+
+---
+
+## YYYY-MM-DD -- SETUP: log created
+- Repo state: ...
+- Rules captured: ...
+- Next: ...
+```
+
+## 3b. Working protocol
 
 **Every experiment** (copy into the log before launch):
 
@@ -81,6 +119,8 @@ for a weak model.
 Create these in the new workspace's `.kiro/steering/` on day 3, with numbers replaced by the new competition's
 measurements:
 
+0. **Log every change**: append an `EXPERIMENT_LOG.md` entry before every commit, push, launch or submission, and when
+   each result arrives (section 3a). Day 0, before anything else.
 1. **Prior-work check** (`prior-work-check.md` from this repo): search the DB before calling an idea new; cite results.
 2. **Measure first**: no arm before the noise floor and denominators are measured; size A/Bs from the measured sd.
 3. **Parity first**: no local number is trusted until the rig reproduces a known board result; every result row
