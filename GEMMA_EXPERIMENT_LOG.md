@@ -26884,3 +26884,23 @@ Scripts: Outputs/_best_e4b.py, _best_v11.py, _h3p_deep.py, _h3p_selection_gap.py
 - docs/NEXT_COMPETITION_HANDOFF.md: day-0 first step = create EXPERIMENT_LOG.md; section 3a (rules, entry format, standing truth + graveyard blocks, starter file); steering rule 0 'log every change'. Day-3 step renamed to making the record searchable.
 - Copied to C:\Users\biges\Kaggle_Name_That_LLM\docs and created C:\Users\biges\Kaggle_Name_That_LLM\EXPERIMENT_LOG.md with a SETUP entry from the files present.
 
+
+## 2026-12-03 -- CLEANUP: git garbage removed; Outputs + DB copied to NAS, local delete PENDING verification
+- Tag pre-cleanup-20261203 pushed. Removed 33 tmp_obj_* files (fsck clean before/after); .git 2.93 GB -> 0.05 GB.
+- robocopy to \\FunkytooDope\home\Code\Gemma_Competition_archive: Outputs 283,652 files / 11.309 GiB, 0 failed; kb/attempts.sqlite 2.722 GiB (WAL checkpointed first; local sha256 starts 9C0CE3339C757165).
+- Dry-run with /FFT (2 s NAS time tolerance): all 283,652 files match. Checksum checks not completed: NAS went offline (no ping, share unreachable).
+- Local Outputs/ and kb/attempts.sqlite NOT deleted. Next: when NAS is back, verify DB sha256 + sample hashes, then delete local copies.
+
+
+## 2026-12-03 -- SMALL-MODEL PRIVATE BOARD (user paste, 863 teams)
+- Ours (Adam Johnson, E4B H3 final): 0.03448 = 2/58, rank 666 (tie band 372-702).
+- Bands: 5/58 = 0.0862 ranks 1-16 (TOP); 4/58 ranks 17-101; 3/58 102-371; 2/58 372-702; 1/58 703-818; 0 819-863. Scores k/58 exactly, confirming private N=58.
+- Unselected E4B v1.1 LoRA (ref 59029450, 11-28) scored private 5/58 = the top score -> would have tied for 1st of 863 (16-way tie; tie order by submission time unknown). Repair-decisions v1 best private draw 4/58 -> ranks 17-101.
+
+
+## 2026-12-04 -- CLEANUP COMPLETE: Outputs + intel DB archived to NAS, local copies removed
+- Archive: \\FunkytooDope\home\Code\Gemma_Competition_archive\ (Outputs\ 283,652 files 11.309 GiB; kb\attempts.sqlite 2.722 GiB).
+- Verified: DB sha256 match (9C0CE3339C757165...); MD5 of 320 files (300 random + 20 largest, 4.17 GiB) 0 mismatches; robocopy /FFT dry-run 0 missing/changed.
+- Local: git clean of untracked Outputs content (880 tracked files, 8.5 MB kept) + kb/attempts.sqlite removed; 14.5 GB freed on C: (plus 2.9 GB from .git earlier).
+- To use q.py --prior / attemptdb again: copy kb\attempts.sqlite back from the archive (or point the tools at the NAS copy).
+
