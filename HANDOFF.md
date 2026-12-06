@@ -1,8 +1,8 @@
-# AI Handoff: Gemma 4 Developer Agent competition
+﻿# AI Handoff: Gemma 4 Developer Agent competition
 
 > **Closed 2026-12-02.** Final: 31B ca5 0.20 public / 0.13 private (rank 3,497 of 7,238); E4B H3 0.06 / 0.03. For a new
 > competition start from [docs/NEXT_COMPETITION_HANDOFF.md](docs/NEXT_COMPETITION_HANDOFF.md); the post-mortem is
-> [docs/LESSONS_LEARNED.md](docs/LESSONS_LEARNED.md). The rest of this file is the Gemma-era history.
+> [docs/LESSONS_LEARNED.md](docs/LESSONS_LEARNED.md). The rest of this file is the Gemma-era history. Bulk artifacts (Outputs/, kb/attempts.sqlite) are archived on the NAS: see 'WHERE THE ARTIFACTS LIVE' at the top of GEMMA_EXPERIMENT_LOG.md.
 
 Read this first, then `GEMMA_EXPERIMENT_LOG.md` (the source of truth; newest entries at the bottom; the "standing truth"
 block at the top). Repo `c:\Users\biges\Gemma\Gemma_Competition`, Windows + PowerShell, WSL Ubuntu available. GitHub
@@ -484,7 +484,7 @@ F became pack 1; R repro gate 8.88 (32% context overflow, 2x time). Gold check: 
 gold-consistent and 57% of base-reproducing tests also fail on gold -> "Do NOT re-run it on E4B" (31B tester only, gold
 check first). Treat chat logs as history; the experiment log is the source of truth.
 
-**E4B levers already closed (pooled A/Bs, all within ±1 task/pass of pack 1):** H_hygiene, R_reads, T5 (temp 0.5, worse),
+**E4B levers already closed (pooled A/Bs, all within Â±1 task/pass of pack 1):** H_hygiene, R_reads, T5 (temp 0.5, worse),
 L_lean, HG4, HT5, HR, HR4, V_vote (+0.5 but +57% time). LoRA is "closed unless new mechanism" in the standing truth.
 
 **Batch 6 (`locate` skill as second opinion) has NO result after 4 VMs:**
@@ -539,7 +539,7 @@ the newest log entry. The user-supplied results archive is in `results/`.
 
 ## 2. Colab: how it works here
 **Accounts/balance:** Colab Pro+, 329.72 CU after the A/B run; 0.00 CU/h, no active assignments or sessions.
-L4 ≈ 1.94 CU/h (G4 ≈ 10, CPU 0.08). Never use G4.
+L4 â‰ˆ 1.94 CU/h (G4 â‰ˆ 10, CPU 0.08). Never use G4.
 
 **Two control paths:**
 - API wrapper (Windows): `python colab_fasteval/colab_mcp.py exec "runtimes/<id>" <file.py>` runs a file in a FRESH kernel.

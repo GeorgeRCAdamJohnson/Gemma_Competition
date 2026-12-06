@@ -26909,3 +26909,8 @@ Scripts: Outputs/_best_e4b.py, _best_v11.py, _h3p_deep.py, _h3p_selection_gap.py
 - robocopy /E merge (nothing on NAS deleted): 6,246 files / 488.7 MB; dry-run 0 missing or changed. Not copied: .venv/bin/python, python3, python3.12 (WSL symlinks, ERROR 1920; recreated with the venv).
 - NAS repo copy: HEAD 2371975, git fsck clean. Archive now holds the full repo + Outputs (11.3 GiB) + kb/attempts.sqlite (2.7 GiB).
 
+
+## 2026-12-05 -- LOG: artifact locations block added at the top ('WHERE THE ARTIFACTS LIVE')
+- Maps Outputs/, kb/attempts.sqlite, leaderboards and git history to \\FunkytooDope\home\Code\Gemma_Competition_archive\ and GitHub.
+- Remaining local candidates for deletion (all git-ignored, all copied to the NAS in the 12-05 full copy; per-file NAS check pending because the NAS went offline): colab_fasteval/*.tar run inputs, 31B ayush LoRA safetensors (3 x 52 MB), E4B adapter uploads (3 x 4.3 MB), kaggle_pkg/push_*/upload_* bundles, competitor_probe outputs. About 0.33 GB.
+
